@@ -1,4 +1,6 @@
+import { fileURLToPath } from 'node:url';
 import cors from 'cors';
+import express from 'express';
 import { createMcpExpressApp } from '@modelcontextprotocol/express';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { McpServer, createMcpHandler } from '@modelcontextprotocol/server';
@@ -23,7 +25,13 @@ console.log('ledger', await engine.ledger.verify());
 
 // A fresh McpServer per request keeps the transport stateless; all state lives in `engine`.
 const handler = createMcpHandler(() => registerAll(new McpServer({ name: 'receipts', version: '1.0.0' }), engine));
-const app = createMcpExpressApp();
+// Bound to loopback by default. Inside a container set HOST=0.0.0.0 and ALLOWED_HOSTS to the names people will use;
+// Host and Origin are then checked against that list instead of being open.
+const host = process.env.HOST ?? '127.0.0.1';
+const allowedHosts = process.env.ALLOWED_HOSTS?.split(',')
+  .map((h) => h.trim())
+  .filter(Boolean);
+const app = createMcpExpressApp({ host, allowedHosts, allowedOrigins: allowedHosts });
 // Browser hosts (SimShow, basic-host) call from another local port; only loopback origins get CORS headers.
 app.use(cors({ origin: /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, exposedHeaders: ['mcp-session-id'] }));
 const node = toNodeHandler(handler);
@@ -39,4 +47,12 @@ if (process.env.DEMO)
     }
   });
 const port = Number(process.env.PORT ?? 3001);
-app.listen(port, '127.0.0.1', () => console.log(`receipts MCP on http://127.0.0.1:${port}/mcp`));
+
+// One origin and one port for the page, /mcp and /api/*: the built web app is served from here.
+if (process.env.SERVE_WEB) {
+  const dist = fileURLToPath(new URL('../../web/dist', import.meta.url));
+  app.use(express.static(dist));
+  app.get(/^\/(?!mcp|api|admin).*/, (_req, res) => res.sendFile('index.html', { root: dist }));
+}
+
+app.listen(port, host, () => console.log(`receipts MCP on http://${host}:${port}/mcp`));

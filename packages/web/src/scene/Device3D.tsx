@@ -1,5 +1,6 @@
-import { Html, Sparkles, useCursor } from '@react-three/drei';
+import { Sparkles, useCursor } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
+import { Html } from './Html.tsx';
 import { useRef, useState } from 'react';
 import { MathUtils, type Group, type Mesh, type MeshStandardMaterial } from 'three';
 import { isOn } from '../ui/format.ts';

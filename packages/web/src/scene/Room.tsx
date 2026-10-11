@@ -1,4 +1,5 @@
-import { Html } from '@react-three/drei';
+import { Html } from './Html.tsx';
+
 import { PALETTE as P } from './palette.ts';
 import { useScene } from './store.ts';
 import { type RoomSpec, type Vec3, type Wall } from './layout.ts';
@@ -34,13 +35,19 @@ export default function Room({ room, active, onPick }: { room: RoomSpec; active:
         const b = wallBox(wall, room.center, room.size);
         return <Block key={wall} pos={b.pos} size={b.size} color={P.wall} />;
       })}
-      {overview && (
-        <Html position={[x, y + 2.6, z]} center zIndexRange={[5, 0]}>
-          <button type="button" className="chip3d room" data-active={active} onClick={() => onPick(room.id)}>
-            {room.id}
-          </button>
-        </Html>
-      )}
+      {/* Always mounted and only faded: drei's Html tears down its own React root on unmount, which races on quick toggles. */}
+      <Html position={[x, y + 2.6, z]} center zIndexRange={[5, 0]}>
+        <button
+          type="button"
+          className="chip3d room"
+          data-active={active}
+          data-hidden={!overview}
+          tabIndex={overview ? 0 : -1}
+          onClick={() => onPick(room.id)}
+        >
+          {room.id}
+        </button>
+      </Html>
     </group>
   );
 }

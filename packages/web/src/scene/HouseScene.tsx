@@ -1,4 +1,4 @@
-import { AdaptiveDpr, ContactShadows, Html, PerformanceMonitor } from '@react-three/drei';
+import { AdaptiveDpr, ContactShadows, PerformanceMonitor } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
 import { isOn } from '../ui/format.ts';
@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import type { Bus } from '../game/events.ts';
 import CycleRing from './CycleRing.tsx';
 import Device3D from './Device3D.tsx';
+import { Html, overlay } from './Html.tsx';
 import Dust from './Dust.tsx';
 import McpArcs from './McpArcs.tsx';
 import Markers from './Marker.tsx';
@@ -88,6 +89,7 @@ export default function HouseScene({ devices, ghostIds, calm, actions, bus }: Pr
       aria-hidden
       onDoubleClick={() => flyTo(SHOTS.overview(), calm)}
       onPointerMissed={() => scene.set({ selected: undefined })}
+      onCreated={({ gl }) => (overlay.current = gl.domElement.parentElement)}
     >
       <PerformanceMonitor onDecline={degrade} />
       <AdaptiveDpr pixelated />

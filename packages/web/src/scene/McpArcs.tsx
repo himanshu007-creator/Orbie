@@ -1,5 +1,6 @@
-import { Html, QuadraticBezierLine } from '@react-three/drei';
+import { QuadraticBezierLine } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
+import { Html } from './Html.tsx';
 import { useRef } from 'react';
 import { Vector3, type Mesh } from 'three';
 import { DEVICE_POS } from './layout.ts';

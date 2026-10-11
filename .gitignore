@@ -6,3 +6,6 @@ packages/bench/out
 *.tsbuildinfo
 dist-local
 .claude
+e2e/.data
+test-results
+playwright-report

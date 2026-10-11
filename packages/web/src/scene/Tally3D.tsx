@@ -1,5 +1,5 @@
-import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
+import { Html } from './Html.tsx';
 import { useMemo, useRef } from 'react';
 import { LatheGeometry, MathUtils, Vector2, Vector3, type BufferAttribute, type Group, type Mesh } from 'three';
 import { DEVICE_POS } from './layout.ts';

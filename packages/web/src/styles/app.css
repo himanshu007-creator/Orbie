@@ -719,6 +719,13 @@ html[data-calm='true'] .fp-wave {
   letter-spacing: 0.1em;
   color: var(--violet-soft);
 }
+.chip3d.room {
+  transition: opacity 0.3s;
+}
+.chip3d.room[data-hidden='true'] {
+  opacity: 0;
+  pointer-events: none;
+}
 .chip3d.room[data-active='true'] {
   border-color: var(--violet);
 }
