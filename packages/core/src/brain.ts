@@ -7,11 +7,17 @@ export interface Reply {
   calls: Call[];
   /** Set while a plan waits for the user to confirm it. */
   awaiting?: ToolOut<'home_plan'>;
+  /** True when no rule recognised the words, so a smarter brain may take over. */
+  unmatched?: boolean;
 }
 export interface Brain {
   say(utterance: string, room?: string): Promise<Reply>;
   confirm(): Promise<Reply>;
   cancel(): Reply;
+  /** Plan then act on one command. Used by the rules, by taps and by the AI, so there is one confirm path. */
+  command(action: Action, targetText: string, utterance: string, room?: string): Promise<Reply>;
+  /** Park a plan that needs a human confirmation; only `confirm()` can release it. */
+  hold(plan: ToolOut<'home_plan'>): void;
 }
 
 const HELP = 'Try "lights off", "why did the hallway lamp turn on?", "undo that" or "show ghosts".';
@@ -52,6 +58,17 @@ export function createBrain(client: ToolClient): Brain {
       return plan ? act(calls, plan) : 'There is nothing waiting for confirmation.';
     });
 
+  const planAndAct = async (calls: Call[], action: Action, targetText: string, utterance: string, room?: string) => {
+    const plan = await run(calls, 'home_plan', { action, target_text: targetText, utterance, origin_room: room });
+    if (plan.needs_confirmation) {
+      pending = plan;
+      return plan.speakable;
+    }
+    return act(calls, plan);
+  };
+  const command = (action: Action, targetText: string, utterance: string, room?: string) =>
+    guard((calls) => planAndAct(calls, action, targetText, utterance, room));
+
   const cancel = (): Reply => {
     pending = undefined;
     return { text: 'Okay, I left everything as it was.', calls: [] };
@@ -60,11 +77,16 @@ export function createBrain(client: ToolClient): Brain {
   return {
     confirm,
     cancel,
+    command,
+    hold: (plan) => {
+      pending = plan;
+    },
     async say(utterance, room) {
       if (pending && YES.test(utterance.trim())) return confirm();
       if (pending && NO.test(utterance.trim())) return cancel();
       pending = undefined;
-      return guard(async (calls) => {
+      let unmatched = false;
+      const reply = await guard(async (calls) => {
         if (/\bundo\b/i.test(utterance)) return (await run(calls, 'receipts_undo', {})).speakable;
         if (/\b(ghosts?|unexplained|haunt\w*)\b/i.test(utterance))
           return (await run(calls, 'ghosts_scan', {})).speakable;
@@ -80,14 +102,13 @@ export function createBrain(client: ToolClient): Brain {
         }
         if (FIND.test(utterance.trim())) return (await run(calls, 'home_find', {})).speakable;
         const action = ACTIONS.find(([re]) => re.test(utterance))?.[1];
-        if (!action) return HELP;
-        const plan = await run(calls, 'home_plan', { action, target_text: utterance, utterance, origin_room: room });
-        if (plan.needs_confirmation) {
-          pending = plan;
-          return plan.speakable;
+        if (!action) {
+          unmatched = true;
+          return HELP;
         }
-        return act(calls, plan);
+        return planAndAct(calls, action, utterance, utterance, room);
       });
+      return unmatched ? { ...reply, unmatched } : reply;
     },
   };
 }
