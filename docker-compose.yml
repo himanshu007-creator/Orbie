@@ -6,7 +6,7 @@ services:
     ports:
       - '127.0.0.1:3001:3001'
     volumes:
-      - ./data:/data
+      - orbie-data:/data
     environment:
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
       CONFIRM_SECRET: ${CONFIRM_SECRET:-}
@@ -21,3 +21,7 @@ services:
       HA_TOKEN: ${HA_TOKEN:-}
       LIVE: ${LIVE:-}
     restart: unless-stopped
+
+# A named volume keeps your receipts and home between runs, and works the same on every operating system.
+volumes:
+  orbie-data:

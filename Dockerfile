@@ -28,8 +28,12 @@ COPY packages/server/package.json packages/server/
 RUN --mount=type=cache,target=/root/.npm \
     npm ci --omit=dev --ignore-scripts --workspace @receipts/server --include-workspace-root=false
 
-# 4. The image that ships.
-FROM node:22-alpine
+# 4. The image that ships: bare Alpine plus the node binary only (no npm, no yarn, no build tools).
+FROM alpine:3.21
+RUN apk add --no-cache libstdc++ \
+ && addgroup -S app && adduser -S -G app app \
+ && mkdir /data && chown app /data
+COPY --from=prod /usr/local/bin/node /usr/local/bin/node
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3001 SERVE_WEB=1 DEMO=1 \
     RECEIPTS_FILE=/data/ledger.jsonl HOME_FILE=/data/home.json
 WORKDIR /app
@@ -39,8 +43,7 @@ COPY --from=build /app/packages/core/dist packages/core/dist
 COPY --from=build /app/packages/server/package.json packages/server/package.json
 COPY --from=build /app/packages/server/dist packages/server/dist
 COPY --from=build /app/packages/web/dist packages/web/dist
-RUN mkdir /data && chown node /data
-USER node
+USER app
 VOLUME /data
 EXPOSE 3001
 HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=5 \
