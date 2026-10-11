@@ -70,10 +70,18 @@ export function Dock({
       !e.ctrlKey;
     const down = (e: KeyboardEvent) => {
       if (!idle(e)) return;
-      if (e.key === '/') (e.preventDefault(), input.current?.focus());
-      if (e.key === ' ' && !e.repeat && !text) (e.preventDefault(), talk(true));
+      if (e.key === '/') {
+        e.preventDefault();
+        input.current?.focus();
+      }
+      if (e.key === ' ' && !e.repeat && !text) {
+        e.preventDefault();
+        talk(true);
+      }
     };
-    const up = (e: KeyboardEvent) => e.key === ' ' && idle(e) && listener.current && talk(false);
+    const up = (e: KeyboardEvent) => {
+      if (e.key === ' ' && idle(e) && listener.current) talk(false);
+    };
     addEventListener('keydown', down);
     addEventListener('keyup', up);
     return () => (removeEventListener('keydown', down), removeEventListener('keyup', up));

@@ -1,6 +1,6 @@
 import {
   Clock,
-  Engine,
+  type Engine,
   createBrain,
   createEngine,
   createNaive,

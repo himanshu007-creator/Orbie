@@ -1,4 +1,4 @@
-import { Clock } from './clock.ts';
+import type { Clock } from './clock.ts';
 import type { Receipt } from './schemas.ts';
 import type { Storage } from './storage.ts';
 

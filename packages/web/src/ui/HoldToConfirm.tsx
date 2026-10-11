@@ -17,7 +17,10 @@ export function HoldToConfirm({ label, onConfirm }: { label: string; onConfirm()
       const p = Math.min((t - t0) / HOLD_MS, 1);
       ref.current?.style.setProperty('--p', String(p));
       if (p < 1) raf.current = requestAnimationFrame(loop);
-      else (navigator.vibrate?.(20), onConfirm());
+      else {
+        navigator.vibrate?.(20);
+        onConfirm();
+      }
     };
     raf.current = requestAnimationFrame(loop);
   };
