@@ -20,6 +20,8 @@ export interface AppState {
   tape: Receipt[];
   chain?: ToolOut<'receipts_timeline'>['chain'];
   freshId?: string;
+  /** False until the first refresh lands, so receipts that already existed on load are not announced as new. */
+  ready: boolean;
   said?: string;
   reply?: Reply;
   mascot: MascotState;
@@ -80,6 +82,7 @@ export function createApp(session: Session, bus: Bus) {
     devices: [],
     ghostIds: new Set(),
     tape: [],
+    ready: false,
     mascot: 'idle',
     busy: false,
     chips: START_CHIPS,
@@ -127,7 +130,8 @@ export function createApp(session: Session, bus: Bus) {
       ghostIds: new Set(ghosts.map((g) => g.id)),
       tape: receipts,
       chain,
-      freshId: receipts.at(-1)?.id !== s.tape.at(-1)?.id ? receipts.at(-1)?.id : s.freshId,
+      ready: true,
+      freshId: s.ready && receipts.at(-1)?.id !== s.tape.at(-1)?.id ? receipts.at(-1)?.id : s.freshId,
     }));
   };
 

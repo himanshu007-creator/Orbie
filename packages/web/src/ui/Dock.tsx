@@ -102,14 +102,17 @@ export function Dock({
   const submit = (e: FormEvent) => (e.preventDefault(), send(text, false));
 
   return (
-    <form className="dock" onSubmit={submit} aria-label="Talk to Tally">
-      <div className="chips" role="group" aria-label="Suggestions">
-        {chips.map((c) => (
-          <button key={c.label} type="button" className="chip" disabled={busy} onClick={() => send(c.say, false)}>
-            {c.label}
-          </button>
-        ))}
-      </div>
+    <form className="dock" data-hud onSubmit={submit} aria-label="Talk to Tally">
+      {/* Suggestions only appear when there is nothing else going on, so they never compete with typing. */}
+      {!text && !busy && !listening && (
+        <div className="chips" role="group" aria-label="Suggestions">
+          {chips.map((c) => (
+            <button key={c.label} type="button" className="chip" disabled={busy} onClick={() => send(c.say, false)}>
+              {c.label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="dock-row">
         <button
           ref={mic}

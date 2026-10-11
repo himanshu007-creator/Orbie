@@ -30,6 +30,14 @@ export interface SceneState {
   arcsUntil: number;
   /** When the camera last got a small jolt (a ghost appeared), in ms. */
   shakeAt?: number;
+  /** Whether the receipt drawer is open; the camera slides the house over to make room. */
+  drawer: boolean;
+  /** Where the house should sit horizontally (metres of focal offset), set by the route. */
+  focal: number;
+  /** True when the camera is far enough out that room pills help instead of crowd. */
+  overview: boolean;
+  /** What Tally is saying; it fades after a few seconds. */
+  speech?: { text: string; meta?: string };
   /** The assistant's mood, mirrored from the UI so Tally can act it out. */
   mascot: 'idle' | 'listening' | 'thinking' | 'happy' | 'unsure' | 'sleepy';
 }
@@ -46,6 +54,9 @@ export const scene = createStore<SceneState>({
   shot: { pos: [0, 24, 2], target: [0.5, -0.5, 0], n: 0, cut: true },
   tier: 3,
   domes: {},
+  drawer: false,
+  focal: 0,
+  overview: true,
   marks: {},
   lastUserInput: performance.now(),
   arcsUntil: 0,

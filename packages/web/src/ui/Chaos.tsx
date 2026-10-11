@@ -9,11 +9,27 @@ const BUTTONS: { name: ChaosName; label: string; Icon: typeof Ghost }[] = [
   { name: 'reset', label: 'Reset devices', Icon: RotateCcw },
 ];
 
-export function Chaos({ onRun, busy, ai }: { onRun(name: ChaosName): void; busy: boolean; ai: boolean }) {
+export function Chaos({
+  onRun,
+  busy,
+  ai,
+  highlight = false,
+}: {
+  onRun(name: ChaosName): void;
+  busy: boolean;
+  ai: boolean;
+  highlight?: boolean;
+}) {
   return (
     <div className="chaos" role="group" aria-label="Chaos controls">
       {BUTTONS.map(({ name, label, Icon }) => (
-        <button key={name} type="button" className="btn quiet" disabled={busy} onClick={() => onRun(name)}>
+        <button
+          key={name}
+          type="button"
+          className={`btn quiet ${highlight && name === 'hourly_phantom' ? 'pulse' : ''}`}
+          disabled={busy}
+          onClick={() => onRun(name)}
+        >
           <Icon size={16} aria-hidden /> {ai && name === 'hourly_phantom' ? `✨ ${label}` : label}
         </button>
       ))}

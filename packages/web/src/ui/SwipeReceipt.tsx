@@ -11,11 +11,13 @@ let nudged = false;
 export default function SwipeReceipt({
   r,
   fresh,
+  chainOk,
   onUndo,
   onShare,
 }: {
   r: Receipt;
   fresh: boolean;
+  chainOk?: boolean;
   onUndo(): void;
   onShare(): void;
 }) {
@@ -40,7 +42,7 @@ export default function SwipeReceipt({
 
   return (
     <motion.div {...(bind() as object)} style={{ x, touchAction: 'pan-y' }} className="swipe">
-      <ReceiptCard r={r} fresh={fresh} />
+      <ReceiptCard r={r} fresh={fresh} chainOk={chainOk} />
     </motion.div>
   );
 }

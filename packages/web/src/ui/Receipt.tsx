@@ -26,7 +26,7 @@ function Barcode({ hash }: { hash: string }) {
   );
 }
 
-export function ReceiptCard({ r, fresh }: { r: Receipt; fresh?: boolean }) {
+export function ReceiptCard({ r, fresh, chainOk }: { r: Receipt; fresh?: boolean; chainOk?: boolean }) {
   const fenced = r.excluded.filter((x) => x.reason === 'protected');
   const skipped = r.excluded.length - fenced.length;
   const stamp = stampFor(r);
@@ -35,7 +35,28 @@ export function ReceiptCard({ r, fresh }: { r: Receipt; fresh?: boolean }) {
     <div className="receipt-wrap" data-fresh={fresh}>
       <article className={`paper ${fresh ? 'receipt' : ''}`} aria-label={`Receipt ${r.id}: ${stamp.toLowerCase()}`}>
         <header className="paper-head">
-          <b>RECEIPT #{r.id}</b>
+          <b>
+            RECEIPT #{r.id}
+            {chainOk && (
+              <svg
+                viewBox="0 0 24 24"
+                width="14"
+                height="14"
+                className="chain tick"
+                role="img"
+                aria-label="Chain verified"
+              >
+                <path
+                  d="M5 12l5 5 9-10"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            )}
+          </b>
           <span>{hhmm(r.ts)} UTC</span>
         </header>
         <ul className="paper-rows">

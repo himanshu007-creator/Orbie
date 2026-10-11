@@ -1,0 +1,382 @@
+/* The calm HUD: an 8 px grid, two UI sizes (14 and 16), soft filled chips and one radius. */
+:root {
+  --r: 14px;
+  --glass: rgb(21 16 31 / 0.72);
+}
+
+.shell {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+.shell.aurora::before,
+.shell.aurora::after {
+  position: absolute;
+}
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-size: 14px;
+  animation: hud-in 0.5s var(--ease) 0.4s both;
+}
+.hud > *,
+.page > * {
+  pointer-events: auto;
+}
+@keyframes hud-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+html[data-calm='true'] .hud {
+  animation: none;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  padding: 0 16px;
+}
+.topbar h1 {
+  margin: 0;
+  font-size: 16px;
+}
+.spacer {
+  flex: 1;
+}
+.pop-wrap {
+  position: relative;
+}
+
+.soft {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--glass);
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+}
+.soft:hover {
+  background: rgb(42 33 64 / 0.85);
+}
+.soft.icon {
+  padding: 0;
+  width: 40px;
+  justify-content: center;
+}
+.soft.pill {
+  cursor: default;
+  color: var(--violet-soft);
+}
+.soft.quest {
+  color: var(--amber);
+}
+.soft.pulse {
+  animation: quest-pulse 1.2s var(--ease) 2;
+}
+@keyframes quest-pulse {
+  50% {
+    transform: scale(1.08);
+  }
+}
+.btn.pulse {
+  animation: quest-pulse 1.2s var(--ease) infinite;
+}
+html[data-calm='true'] .soft.pulse,
+html[data-calm='true'] .btn.pulse {
+  animation: none;
+}
+
+.avatar {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--glass);
+  cursor: pointer;
+}
+.avatar .ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke-width: 3;
+}
+.avatar .ring circle {
+  stroke: var(--line);
+}
+.avatar .ring .fill {
+  stroke: var(--mint);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.5s var(--ease);
+}
+.avatar .tally {
+  animation: none;
+}
+.avatar .dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--rose);
+  border: 2px solid var(--bg);
+}
+
+.pop {
+  position: absolute;
+  top: 48px;
+  z-index: 10;
+  min-width: 240px;
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--r);
+  background: rgb(21 16 31 / 0.95);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(14px);
+  animation: pop-in 0.18s var(--ease);
+}
+.pop[data-align='right'] {
+  right: 0;
+}
+.pop h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.pop p {
+  margin: 0;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.menu {
+  display: grid;
+  gap: 4px;
+  margin: -8px;
+}
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.menu button:hover,
+.menu button:focus-visible {
+  background: var(--raised);
+}
+
+/* Dock: one place to talk, max 720 px, always at the bottom of the house. */
+.dock {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  width: min(720px, calc(100% - 32px));
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0;
+  background: none;
+  display: grid;
+  gap: 8px;
+}
+.dock .chips {
+  justify-content: center;
+}
+.dock .chip {
+  background: var(--glass);
+  border: 0;
+  backdrop-filter: blur(12px);
+}
+.dock input {
+  background: var(--glass);
+  border: 0;
+  backdrop-filter: blur(12px);
+}
+.dock-note:empty {
+  display: none;
+}
+.confirm {
+  position: absolute;
+  left: 50%;
+  bottom: 112px;
+  width: min(720px, calc(100% - 32px));
+  transform: translateX(-50%);
+  background: rgb(21 16 31 / 0.92);
+}
+
+/* Receipt drawer: slides in on news, folds to a tab, and the camera makes room for it. */
+.drawer {
+  position: absolute;
+  top: 64px;
+  right: 16px;
+  bottom: 112px;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: drawer-in 0.35s var(--ease);
+}
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+html[data-calm='true'] .drawer {
+  animation: none;
+}
+.drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding-right: 4px;
+}
+.seg {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r);
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+}
+.seg button {
+  flex: 1;
+  min-height: 32px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--dim);
+  font-size: 14px;
+  cursor: pointer;
+}
+.seg button[aria-selected='true'] {
+  background: var(--raised);
+  color: var(--text);
+}
+.tape-tab {
+  position: absolute;
+  top: 72px;
+  right: 16px;
+}
+.tape-tab b {
+  color: var(--mint);
+}
+.ghost-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.ghost-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--r);
+  background: var(--glass);
+}
+.chain.tick {
+  display: inline-block;
+  margin-left: 8px;
+  color: var(--ok);
+  vertical-align: -2px;
+}
+
+/* Speech bubble: Tally's, in 3D; a flat one in the 2D view. */
+.bubble {
+  max-width: 280px;
+  padding: 8px 16px;
+  border-radius: var(--r);
+  background: rgb(247 244 236 / 0.96);
+  color: var(--ink);
+  font: 500 14px var(--font-ui);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
+  animation: pop-in 0.2s var(--ease);
+}
+.bubble p {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bubble small {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-dim);
+  font-size: 11px;
+}
+.bubble.flat {
+  position: absolute;
+  top: 72px;
+  left: 16px;
+}
+.plan2d {
+  position: absolute;
+  inset: 72px 372px 112px 16px;
+  display: grid;
+  place-items: center;
+}
+.plan2d .floorplan {
+  max-height: 100%;
+}
+
+/* Pages that sit on top of the persistent canvas. */
+.page {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+}
+
+@media (max-width: 760px) {
+  .topbar h1,
+  .soft.pill {
+    display: none;
+  }
+  .drawer {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 96px;
+    width: auto;
+    max-height: 40dvh;
+  }
+  .plan2d {
+    inset: 64px 8px 96px;
+  }
+  .tape-tab {
+    top: auto;
+    bottom: 96px;
+  }
+}

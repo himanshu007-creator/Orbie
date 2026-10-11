@@ -1,5 +1,6 @@
 import { Html } from '@react-three/drei';
 import { PALETTE as P } from './palette.ts';
+import { useScene } from './store.ts';
 import { type RoomSpec, type Vec3, type Wall } from './layout.ts';
 
 const WALL_H = 1.2;
@@ -23,6 +24,7 @@ const wallBox = (w: Wall, [cx, cy, cz]: Vec3, [sx, sz]: [number, number]): { pos
 export default function Room({ room, active, onPick }: { room: RoomSpec; active: boolean; onPick(id: string): void }) {
   const [x, y, z] = room.center;
   const [w, d] = room.size;
+  const overview = useScene((s) => s.overview);
   const floor = room.id === 'basement' ? P.basementFloor : P.floor;
   return (
     <group>
@@ -32,11 +34,13 @@ export default function Room({ room, active, onPick }: { room: RoomSpec; active:
         const b = wallBox(wall, room.center, room.size);
         return <Block key={wall} pos={b.pos} size={b.size} color={P.wall} />;
       })}
-      <Html position={[x - w / 2 + 0.7, y + 0.2, z + d / 2 - 0.3]} center zIndexRange={[5, 0]}>
-        <button type="button" className="chip3d room" data-active={active} onClick={() => onPick(room.id)}>
-          {room.id}
-        </button>
-      </Html>
+      {overview && (
+        <Html position={[x, y + 2.6, z]} center zIndexRange={[5, 0]}>
+          <button type="button" className="chip3d room" data-active={active} onClick={() => onPick(room.id)}>
+            {room.id}
+          </button>
+        </Html>
+      )}
     </group>
   );
 }

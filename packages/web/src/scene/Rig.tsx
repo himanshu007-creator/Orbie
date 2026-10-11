@@ -7,7 +7,8 @@ import { ROOMS, SHOTS } from './layout.ts';
 import { flyTo, noteInput, scene, useScene } from './store.ts';
 
 const OVERVIEW_AZIMUTH = Math.atan2(11, 14.5);
-const DESKTOP_OFFSET = -1.2;
+/** Distance from the target beyond which the whole house is in view and room pills are useful. */
+const PILL_DISTANCE = 9;
 const ROOM_KEYS = ROOMS.map((r) => r.id);
 
 export const flyToRoom = (id: string, cut = false) => {
@@ -27,6 +28,7 @@ export function Rig({ calm }: { calm: boolean }) {
   const shot = useScene((s) => s.shot);
   const pointer = useRef({ x: 0, y: 0 });
   const parallax = useRef({ x: 0, y: 0 });
+  const focal = useRef(0);
 
   useEffect(() => {
     if (shot.n > 1 && !shot.cut && !calm) sfx.whoosh();
@@ -73,7 +75,16 @@ export function Rig({ calm }: { calm: boolean }) {
   useFrame((state, dt) => {
     const c = ref.current;
     if (!c) return;
-    const base = innerWidth > 760 ? DESKTOP_OFFSET : 0;
+    // The house slides sideways to make room for whatever is open; on phones it stays centred.
+    focal.current = MathUtils.damp(
+      focal.current,
+      innerWidth > 760 ? scene.get().focal + (scene.get().drawer ? -1.2 : 0) : 0,
+      4,
+      dt,
+    );
+    const base = focal.current;
+    const far = c.distance >= PILL_DISTANCE;
+    if (far !== scene.get().overview) scene.set({ overview: far });
     if (calm) return void c.setFocalOffset(base, 0, 0, false);
     const shaking = performance.now() - (scene.get().shakeAt ?? -1e9) < 400;
     const jolt = shaking ? Math.sin(state.clock.elapsedTime * 70) * 0.06 : 0;

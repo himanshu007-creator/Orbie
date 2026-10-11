@@ -45,6 +45,7 @@ export function useHem() {
 
 export default function Tally3D() {
   const mood = useScene((s) => s.mascot);
+  const speech = useScene((s) => s.speech);
   const group = useRef<Group>(null);
   const eyes = useRef<Group>(null);
   const ring = useRef<Mesh>(null);
@@ -104,6 +105,14 @@ export default function Tally3D() {
           <torusGeometry args={[0.8, 0.02, 8, 40]} />
           <meshStandardMaterial color={P.shield} emissive={P.shield} emissiveIntensity={2} toneMapped={false} />
         </mesh>
+      )}
+      {speech && (
+        <Html position={[0, 2.35, 0]} center zIndexRange={[15, 0]}>
+          <div className="bubble">
+            <p>{speech.text}</p>
+            {speech.meta && <small className="mono">{speech.meta}</small>}
+          </div>
+        </Html>
       )}
       {mood === 'unsure' && (
         <Html position={[0.6, 1.6, 0]} center>
