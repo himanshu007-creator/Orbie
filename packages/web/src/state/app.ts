@@ -186,6 +186,7 @@ export function createApp(session: Session, bus: Bus) {
           const plot = await plotGhost(session.llm);
           await session.admin.ghost(toPlot(plot));
           store.set({ story: { title: plot.title, story: plot.story } });
+          bus.call({ phase: 'ghost', device: plot.id });
           publish('summoned');
         } else await session.admin.chaos(name);
         await refresh();

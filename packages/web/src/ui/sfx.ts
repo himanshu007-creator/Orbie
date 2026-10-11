@@ -27,12 +27,16 @@ function tone(freq: number, dur: number, o: { type?: OscillatorType; to?: number
   osc.stop(t + dur);
 }
 
-function tick(at: number) {
-  const c = ac();
+const noiseBuffer = (c: AudioContext) => {
   if (!noise) {
     noise = c.createBuffer(1, Math.floor(c.sampleRate * 0.03), c.sampleRate);
     noise.getChannelData(0).forEach((_, i, d) => (d[i] = Math.random() * 2 - 1));
   }
+  return noise;
+};
+
+function tick(at: number) {
+  const c = ac();
   const src = c.createBufferSource(),
     band = c.createBiquadFilter(),
     g = c.createGain(),
@@ -41,7 +45,7 @@ function tick(at: number) {
   band.frequency.value = 2500;
   g.gain.setValueAtTime(0.5, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
-  src.buffer = noise;
+  src.buffer = noiseBuffer(c);
   src.connect(band).connect(g).connect(out());
   src.start(t);
 }
@@ -73,6 +77,26 @@ export const sfx = {
     tone(223, 0.6, { gain: 0.25 });
   }),
   levelUp: safe(() => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, { type: 'triangle', at: i * 0.09 }))),
+  // A soft rush for camera flights: filtered noise that sweeps upward.
+  whoosh: safe(() => {
+    const c = ac();
+    const src = c.createBufferSource();
+    const sweep = c.createBiquadFilter();
+    const g = c.createGain();
+    const t = c.currentTime;
+    src.buffer = noiseBuffer(c);
+    src.loop = true;
+    sweep.type = 'bandpass';
+    sweep.frequency.setValueAtTime(400, t);
+    sweep.frequency.exponentialRampToValueAtTime(2200, t + 0.35);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.25, t + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+    src.connect(sweep).connect(g).connect(out());
+    src.start(t);
+    src.stop(t + 0.4);
+  }),
+  pop: safe(() => tone(520, 0.09, { to: 1400, gain: 0.5 })),
   error: safe(() => {
     tone(196, 0.1, { gain: 0.3 });
     tone(165, 0.14, { gain: 0.3, at: 0.12 });

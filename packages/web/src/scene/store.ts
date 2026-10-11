@@ -22,6 +22,13 @@ export interface SceneState {
   /** Device the assistant is currently working on, for Tally and the arcs. */
   target?: string[];
   tool?: string;
+  /** Last tool name and when its arcs should fade, so a fast call is still visible. */
+  lastTool?: string;
+  arcsUntil: number;
+  /** When the camera last got a small jolt (a ghost appeared), in ms. */
+  shakeAt?: number;
+  /** The assistant's mood, mirrored from the UI so Tally can act it out. */
+  mascot: 'idle' | 'listening' | 'thinking' | 'happy' | 'unsure' | 'sleepy';
 }
 
 export const hasWebGL2 = () => {
@@ -37,6 +44,8 @@ export const scene = createStore<SceneState>({
   tier: 3,
   domes: {},
   lastUserInput: performance.now(),
+  arcsUntil: 0,
+  mascot: 'idle',
 });
 export const useScene = <T>(pick: (s: SceneState) => T) => useStore(scene, pick);
 

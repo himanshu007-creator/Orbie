@@ -32,22 +32,35 @@ export const toEvents = <N extends ToolName>(name: N, args: ToolIn<N>, o: ToolOu
   return [];
 };
 
+/** One tool call as the world sees it: the camera, Tally and the arcs react to these, the game to the events. */
+export type CallInfo =
+  | { phase: 'start'; name: ToolName }
+  | { phase: 'done'; name: ToolName; out: object }
+  | { phase: 'ghost'; device: string };
+
 export interface Bus {
   publish(...events: GameEvent[]): void;
   subscribe(l: (e: GameEvent) => void): () => void;
+  call(info: CallInfo): void;
+  onCall(l: (c: CallInfo) => void): () => void;
 }
 
 export const createBus = (): Bus => {
   const ls = new Set<(e: GameEvent) => void>();
+  const calls = new Set<(c: CallInfo) => void>();
   return {
     publish: (...events) => events.forEach((e) => ls.forEach((l) => l(e))),
     subscribe: (l) => (ls.add(l), () => ls.delete(l)),
+    call: (info) => calls.forEach((l) => l(info)),
+    onCall: (l) => (calls.add(l), () => calls.delete(l)),
   };
 };
 
 export const gameMiddleware = (client: ToolClient, bus: Bus): ToolClient => ({
   call: async (name, args) => {
+    bus.call({ phase: 'start', name });
     const out = await client.call(name, args);
+    bus.call({ phase: 'done', name, out });
     bus.publish(...toEvents(name, args, out));
     return out;
   },

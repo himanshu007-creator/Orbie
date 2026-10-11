@@ -2,6 +2,7 @@ import { CameraControls } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useRef, type ElementRef } from 'react';
 import { MathUtils } from 'three';
+import { sfx } from '../ui/sfx.ts';
 import { ROOMS, SHOTS } from './layout.ts';
 import { flyTo, noteInput, scene, useScene } from './store.ts';
 
@@ -28,6 +29,7 @@ export function Rig({ calm }: { calm: boolean }) {
   const parallax = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
+    if (shot.n > 1 && !shot.cut && !calm) sfx.whoosh();
     ref.current?.setLookAt(...shot.pos, ...shot.target, !shot.cut && !calm);
   }, [shot, calm]);
 
@@ -73,10 +75,12 @@ export function Rig({ calm }: { calm: boolean }) {
     if (!c) return;
     const base = innerWidth > 760 ? DESKTOP_OFFSET : 0;
     if (calm) return void c.setFocalOffset(base, 0, 0, false);
+    const shaking = performance.now() - (scene.get().shakeAt ?? -1e9) < 400;
+    const jolt = shaking ? Math.sin(state.clock.elapsedTime * 70) * 0.06 : 0;
     // About 0.3 m of drift toward the pointer, lerped. The house sits left of the glass panels on wide screens.
     parallax.current.x = MathUtils.damp(parallax.current.x, pointer.current.x * 0.6, 3, dt);
     parallax.current.y = MathUtils.damp(parallax.current.y, pointer.current.y * 0.4, 3, dt);
-    c.setFocalOffset(base + parallax.current.x * 0.5, -parallax.current.y * 0.5, 0, false);
+    c.setFocalOffset(base + parallax.current.x * 0.5 + jolt, -parallax.current.y * 0.5 + jolt, 0, false);
     if (performance.now() - scene.get().lastUserInput > 20_000)
       void c.rotate(Math.cos(state.clock.elapsedTime * 0.15) * dt * 0.1, 0, false);
   });
