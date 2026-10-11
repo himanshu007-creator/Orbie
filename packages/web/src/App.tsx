@@ -93,7 +93,9 @@ export function App({ session, bus }: { session: Session; bus: Bus }) {
     <div className="aurora app" data-paused={hidden || calm}>
       {splash && (
         <div className="splash" aria-hidden>
-          Specs by <b>Kiro</b>. Spirit by Tally.
+          <p>
+            Specs by <b>Kiro</b>. Spirit by Tally.
+          </p>
         </div>
       )}
       <Toaster theme="dark" position="top-center" />

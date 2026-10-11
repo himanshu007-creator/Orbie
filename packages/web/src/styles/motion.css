@@ -232,8 +232,9 @@ html[data-calm='true'] .aurora::after {
   position: fixed;
   inset: 0;
   z-index: 50;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: var(--bg);
   color: var(--violet-soft);
   font-size: 1.4rem;
