@@ -11,3 +11,5 @@ export * from './engine.ts';
 export * from './why.ts';
 export * from './ghosts.ts';
 export * from './tools.ts';
+export * from './brain.ts';
+export * from './baseline.ts';

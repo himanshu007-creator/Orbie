@@ -1,0 +1,91 @@
+import type { Action } from './schemas.ts';
+import type { ToolClient, ToolIn, ToolName, ToolOut } from './tools.ts';
+
+export type Call = { [N in ToolName]: { name: N; out: ToolOut<N> } }[ToolName];
+export interface Reply {
+  text: string;
+  calls: Call[];
+  /** Set while a plan waits for the user to confirm it. */
+  awaiting?: ToolOut<'home_plan'>;
+}
+export interface Brain {
+  say(utterance: string, room?: string): Promise<Reply>;
+  confirm(): Promise<Reply>;
+  cancel(): Reply;
+}
+
+const HELP = 'Try "lights off", "why did the hallway lamp turn on?", "undo that" or "show ghosts".';
+const YES = /^(yes|yep|yeah|confirm|do it|go ahead|ok|okay)\b/i;
+const NO = /^(no|nope|cancel|stop|never mind)\b/i;
+const FIND = /^(what|which|list|find)\b|\b(can|does|is)\b.*\b(brew|control|support)\b.*\?$/i;
+const ACTIONS: [RegExp, Action][] = [
+  [/\bunlock\b/i, 'unlock'],
+  [/\block\b/i, 'lock'],
+  [/\b(off|shut|stop)\b/i, 'off'],
+  [/\b(on|start|brew|make)\b/i, 'on'],
+];
+
+export function createBrain(client: ToolClient): Brain {
+  let pending: ToolOut<'home_plan'> | undefined;
+
+  const run = async <N extends ToolName>(calls: Call[], name: N, args: ToolIn<N>) => {
+    const out = await client.call(name, args);
+    calls.push({ name, out } as Call);
+    return out;
+  };
+  const guard = async (work: (calls: Call[]) => Promise<string>): Promise<Reply> => {
+    const calls: Call[] = [];
+    try {
+      return { text: await work(calls), calls, awaiting: pending };
+    } catch (e) {
+      return { text: e instanceof Error ? e.message : String(e), calls };
+    }
+  };
+
+  const act = async (calls: Call[], plan: ToolOut<'home_plan'>) =>
+    (await run(calls, 'home_act', { plan_id: plan.plan_id, confirm_token: plan.confirm_token })).speakable;
+
+  const confirm = () =>
+    guard(async (calls) => {
+      const plan = pending;
+      pending = undefined;
+      return plan ? act(calls, plan) : 'There is nothing waiting for confirmation.';
+    });
+
+  const cancel = (): Reply => {
+    pending = undefined;
+    return { text: 'Okay, I left everything as it was.', calls: [] };
+  };
+
+  return {
+    confirm,
+    cancel,
+    async say(utterance, room) {
+      if (pending && YES.test(utterance.trim())) return confirm();
+      if (pending && NO.test(utterance.trim())) return cancel();
+      pending = undefined;
+      return guard(async (calls) => {
+        if (/\bundo\b/i.test(utterance)) return (await run(calls, 'receipts_undo', {})).speakable;
+        if (/\b(ghosts?|unexplained|haunt\w*)\b/i.test(utterance))
+          return (await run(calls, 'ghosts_scan', {})).speakable;
+        if (/\b(why|who)\b/i.test(utterance)) {
+          const w = await run(calls, 'receipts_why', { device: utterance }).catch((e: Error) => {
+            // Only "no device named" falls back to "the latest change"; other errors are real.
+            if (!e.message.startsWith('No device matches')) throw e;
+            return run(calls, 'receipts_why', {});
+          });
+          return w.speakable;
+        }
+        if (FIND.test(utterance.trim())) return (await run(calls, 'home_find', {})).speakable;
+        const action = ACTIONS.find(([re]) => re.test(utterance))?.[1];
+        if (!action) return HELP;
+        const plan = await run(calls, 'home_plan', { action, target_text: utterance, utterance, origin_room: room });
+        if (plan.needs_confirmation) {
+          pending = plan;
+          return plan.speakable;
+        }
+        return act(calls, plan);
+      });
+    },
+  };
+}
