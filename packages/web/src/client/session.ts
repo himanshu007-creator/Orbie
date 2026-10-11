@@ -24,13 +24,14 @@ export interface Session {
   local: boolean;
 }
 
-export async function createSession(): Promise<Session> {
+/** `wrap` decorates only the assistant's tool calls (the game listens there); SimShow's own refresh calls stay raw. */
+export async function createSession(wrap: (c: ToolClient) => ToolClient): Promise<Session> {
   if (import.meta.env.VITE_MODE === 'local') {
     const engine = await createEngine(memoryStorage(), { tone: 'receipts' });
     const client = localClient(engine);
     return {
       client,
-      brain: createBrain(client),
+      brain: createBrain(wrap(client)),
       naive: createNaive(engine.home),
       admin: { chaos: (name) => runChaos(engine, name) },
       local: true,
@@ -39,7 +40,7 @@ export async function createSession(): Promise<Session> {
   const client = await mcpClient('/mcp');
   return {
     client,
-    brain: createBrain(client),
+    brain: createBrain(wrap(client)),
     local: false,
     admin: {
       chaos: async (name) => {

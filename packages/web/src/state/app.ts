@@ -1,9 +1,12 @@
+import { toast } from 'sonner';
 import type { Call, ChaosName, Receipt, Reply, ToolName, ToolOut } from '@receipts/core';
 import type { Session } from '../client/session.ts';
-import type { LiveDevice } from '../ui/House.tsx';
+import type { Bus, GameEvent } from '../game/events.ts';
+import { createGame } from '../game/profile.ts';
 import type { Chip } from '../ui/Dock.tsx';
+import type { LiveDevice } from '../ui/House.tsx';
+import { settings, sfx } from '../ui/sfx.ts';
 import type { MascotState } from '../ui/Tally.tsx';
-import { sfx, settings } from '../ui/sfx.ts';
 import { speak } from '../ui/voice.ts';
 import { createStore } from './store.ts';
 
@@ -25,6 +28,8 @@ export interface AppState {
   naive: boolean;
   sharing?: Receipt;
   lastCommand?: string;
+  /** Text a case hint put in the input box; `n` makes repeats of the same text count as new. */
+  draft?: { text: string; n: number };
 }
 
 const START_CHIPS: Chip[] = [
@@ -64,14 +69,7 @@ const chipsFor = (reply: Reply, last?: string): Chip[] => {
   return START_CHIPS;
 };
 
-const mascotFor = (reply: Reply): MascotState => {
-  if (find(reply.calls, 'receipts_why')?.answerability === 'unknown') return 'unsure';
-  const printed =
-    find(reply.calls, 'home_act')?.receipt.kind === 'action' || find(reply.calls, 'receipts_undo')?.receipt;
-  return printed || find(reply.calls, 'ghosts_scan')?.ghosts.some((g) => g.cycle) ? 'happy' : 'idle';
-};
-
-export function createApp(session: Session) {
+export function createApp(session: Session, bus: Bus) {
   const store = createStore<AppState>({
     devices: [],
     ghostIds: new Set(),
@@ -82,6 +80,33 @@ export function createApp(session: Session) {
     muted: false,
     calm: matchMedia('(prefers-reduced-motion: reduce)').matches,
     naive: false,
+  });
+
+  // Calm mode and the mute toggle both silence sound; calm also drops confetti.
+  const syncSound = () => (settings.muted = store.get().muted || store.get().calm);
+  syncSound();
+  let idleTimer = 0;
+  const mood = (mascot: MascotState) => {
+    store.set({ mascot });
+    clearTimeout(idleTimer);
+    idleTimer = window.setTimeout(() => store.set({ mascot: 'idle' }), 3000);
+  };
+
+  const game = createGame(bus, {
+    juice: (j) => {
+      const sound = j.sfx && sfx[j.sfx];
+      if (sound) setTimeout(sound, j.after ?? 0);
+      if (j.haptic) navigator.vibrate?.(j.haptic);
+      if (j.mascot) mood(j.mascot);
+      if (j.confetti && !store.get().calm)
+        void import('canvas-confetti').then((m) => m.default({ particleCount: 60, spread: 70, origin: { y: 0.7 } }));
+    },
+    toast: (text) => toast(text),
+    rankUp: (name) => {
+      toast.success(`Rank up: ${name}`);
+      sfx.levelUp();
+      if (!store.get().calm) void import('canvas-confetti').then((m) => m.default({ particleCount: 60, spread: 90 }));
+    },
   });
 
   const refresh = async () => {
@@ -99,17 +124,6 @@ export function createApp(session: Session) {
     }));
   };
 
-  const cues = (reply: Reply) => {
-    const printed = find(reply.calls, 'home_act');
-    if (printed && !printed.collapsed) (sfx.print(), setTimeout(sfx.stamp, 500));
-    else if (find(reply.calls, 'receipts_undo')?.receipt) sfx.ding();
-    if (
-      find(reply.calls, 'receipts_why')?.answerability === 'unknown' ||
-      find(reply.calls, 'ghosts_scan')?.ghosts.length
-    )
-      sfx.ghost();
-  };
-
   const guard = async (work: () => Promise<void>) => {
     store.set({ busy: true, mascot: 'thinking' });
     try {
@@ -123,15 +137,19 @@ export function createApp(session: Session) {
   };
 
   const present = async (reply: Reply, spoken: boolean) => {
-    cues(reply);
-    store.set({ reply, chips: chipsFor(reply, store.get().lastCommand), mascot: mascotFor(reply) });
+    store.set({ reply, chips: chipsFor(reply, store.get().lastCommand) });
+    if (reply.awaiting?.needs_confirmation) store.set({ mascot: 'idle' });
     await refresh();
     if (spoken && !settings.muted) speak(reply.text);
   };
 
+  const publish = (...events: GameEvent[]) => bus.publish(...events);
+
   return {
     store,
+    game,
     refresh,
+    publish,
     send: (text: string, spoken: boolean) =>
       guard(async () => {
         sfx.tap();
@@ -156,13 +174,11 @@ export function createApp(session: Session) {
       guard(async () => {
         await session.admin.chaos(name);
         await refresh();
-        if (name === 'hourly_phantom') (sfx.ghost(), store.set({ mascot: 'unsure' }));
+        if (name === 'hourly_phantom') publish('summoned');
       }),
-    toggleMuted: () => {
-      settings.muted = !settings.muted;
-      store.set({ muted: settings.muted });
-    },
-    toggleCalm: () => store.set((s) => ({ calm: !s.calm })),
+    fill: (text: string) => store.set((s) => ({ draft: { text, n: (s.draft?.n ?? 0) + 1 } })),
+    toggleMuted: () => (store.set((s) => ({ muted: !s.muted })), syncSound()),
+    toggleCalm: () => (store.set((s) => ({ calm: !s.calm })), syncSound()),
     toggleNaive: () => store.set((s) => ({ naive: !s.naive })),
     closeShare: () => store.set({ sharing: undefined }),
   };

@@ -23,7 +23,13 @@ function useTween(target: number, ms = 600) {
 
 const Count = ({ n }: { n: number }) => <b className="mono">{Math.round(useTween(n))}</b>;
 
-export function BenchTable({ onClose }: { onClose(): void }) {
+export function BenchTable({
+  onClose,
+  onCleared,
+}: {
+  onClose(): void;
+  onCleared(levels: string[], all: boolean): void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [run, setRun] = useState<Run>();
   useEffect(() => dialog.current?.showModal(), []);
@@ -44,7 +50,11 @@ export function BenchTable({ onClose }: { onClose(): void }) {
         className="btn"
         onClick={() => {
           setRun(undefined);
-          void runBench().then(setRun);
+          void runBench().then((r) => {
+            setRun(r);
+            const cleared = r.results.scenarios.filter((x) => x.receipts.passed).map((x) => x.id);
+            onCleared(cleared, cleared.length === r.results.scenarios.length);
+          });
         }}
       >
         <Play size={16} aria-hidden /> Run the bench

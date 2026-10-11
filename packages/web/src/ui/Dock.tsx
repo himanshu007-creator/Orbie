@@ -13,11 +13,13 @@ const AUTO_SEND_MS = 600;
 export function Dock({
   chips,
   busy,
+  draft,
   onSend,
   onListening,
 }: {
   chips: Chip[];
   busy: boolean;
+  draft?: { text: string; n: number };
   onSend(text: string, spoken: boolean): void;
   onListening(on: boolean): void;
 }) {
@@ -28,6 +30,13 @@ export function Dock({
   const input = useRef<HTMLInputElement>(null);
   const timer = useRef(0);
   const listener = useRef<ReturnType<typeof createListener>>(undefined);
+
+  // A case hint drops its words into the box with one tap; the user decides when to send.
+  useEffect(() => {
+    if (!draft) return;
+    setText(draft.text);
+    input.current?.focus();
+  }, [draft]);
 
   const cancelAuto = () => (clearTimeout(timer.current), setCounting(false));
   const send = (t: string, spoken: boolean) => {

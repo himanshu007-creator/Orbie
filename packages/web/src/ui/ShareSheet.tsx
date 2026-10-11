@@ -9,7 +9,7 @@ const download = (blob: Blob, name: string) => {
   URL.revokeObjectURL(a.href);
 };
 
-export function ShareSheet({ receipt, onClose }: { receipt: Receipt; onClose(): void }) {
+export function ShareSheet({ receipt, onClose, onShared }: { receipt: Receipt; onClose(): void; onShared(): void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const red = useMemo(() => redact(receipt), [receipt]);
   const [note, setNote] = useState('');
@@ -19,6 +19,7 @@ export function ShareSheet({ receipt, onClose }: { receipt: Receipt; onClose(): 
   const run = async (work: () => Promise<string>) => {
     try {
       setNote(await work());
+      onShared();
     } catch (e) {
       setNote(e instanceof Error ? e.message : 'That did not work.');
     }

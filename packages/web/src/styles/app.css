@@ -632,3 +632,125 @@ kbd {
   margin: 4px 0 0;
   font-size: 1.1rem;
 }
+
+/* ---- game ---- */
+.rank {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--dim);
+}
+.rank b {
+  color: var(--violet-soft);
+}
+.rank-bar {
+  display: inline-block;
+  width: 84px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--raised);
+  overflow: hidden;
+}
+.rank-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--mint);
+  transform-origin: left;
+  transition: transform 0.4s var(--ease);
+}
+.case {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  background: var(--panel);
+  border: 1px solid var(--violet);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+}
+.case.done {
+  display: block;
+}
+.case h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.case p {
+  margin: 2px 0 0;
+  color: var(--dim);
+  font-size: 0.85rem;
+}
+.swipe {
+  cursor: grab;
+}
+.meter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+}
+.meter small {
+  display: block;
+}
+.meter .mint {
+  color: var(--mint);
+}
+.dial {
+  position: relative;
+  width: 72px;
+  height: 38px;
+  overflow: hidden;
+}
+.dial::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -100% 0;
+  border-radius: 50%;
+  background: conic-gradient(from 270deg, var(--mint), var(--amber), var(--rose), transparent 50%);
+  opacity: 0.45;
+}
+.dial i {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 3px;
+  height: 34px;
+  margin-left: -1.5px;
+  background: var(--text);
+  border-radius: 2px;
+  transform-origin: 50% 100%;
+}
+.book {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.book li {
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  min-height: 74px;
+  border: 2px dashed var(--line);
+  border-radius: 10px;
+  color: var(--dim);
+}
+.book li[data-have='true'] {
+  border: 0;
+  background: var(--paper);
+}
+.stamp-big {
+  font: 700 0.95rem var(--font-mono);
+  letter-spacing: 0.08em;
+  color: var(--stamp);
+  border: 3px solid currentColor;
+  border-radius: 6px;
+  padding: 4px 10px;
+  transform: rotate(-6deg);
+}
