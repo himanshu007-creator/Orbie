@@ -49,7 +49,10 @@ test.describe('calm HUD at 1440x900', () => {
     await page.getByLabel('Command').press('Enter');
     const drawer = page.locator('.drawer');
     await expect(drawer).toBeVisible();
-    await page.waitForTimeout(2500);
+    // Measured once its slide-in has finished; it folds itself away after about eight seconds, which is by design.
+    // Resting the pointer on it keeps it open (it folds after a few seconds); then let the slide-in finish.
+    await page.mouse.move(1290, 320);
+    await page.waitForTimeout(1500);
     const d = (await boxes(page, '.drawer'))[0]!;
     expect(d.w).toBeLessThanOrEqual(340);
     expect(d.x + d.w).toBeLessThanOrEqual(1440);

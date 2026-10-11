@@ -105,16 +105,20 @@ test.describe('landing', () => {
     await page.goto('/');
     await page.getByRole('heading', { level: 1 }).waitFor();
     const nav = page.getByRole('navigation', { name: 'Sections' });
-    await expect(nav.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'true');
+    await expect(nav.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'true', {
+      timeout: 12_000,
+    });
     await page.keyboard.press('ArrowDown');
-    await expect(nav.getByRole('link', { name: 'Why' })).toHaveAttribute('aria-current', 'true');
+    await expect(nav.getByRole('link', { name: 'Why' })).toHaveAttribute('aria-current', 'true', { timeout: 12_000 });
     await expect(page.getByText('Amazon Developer Hackathon', { exact: true }).first()).toBeVisible();
     await page.keyboard.press('ArrowDown');
-    await expect(nav.getByRole('link', { name: 'Problem' })).toHaveAttribute('aria-current', 'true');
+    await expect(nav.getByRole('link', { name: 'Problem' })).toHaveAttribute('aria-current', 'true', {
+      timeout: 12_000,
+    });
     await page.keyboard.press('ArrowUp');
-    await expect(nav.getByRole('link', { name: 'Why' })).toHaveAttribute('aria-current', 'true');
+    await expect(nav.getByRole('link', { name: 'Why' })).toHaveAttribute('aria-current', 'true', { timeout: 12_000 });
     await nav.getByRole('link', { name: 'Docs' }).click();
-    await expect(nav.getByRole('link', { name: 'Docs' })).toHaveAttribute('aria-current', 'true');
+    await expect(nav.getByRole('link', { name: 'Docs' })).toHaveAttribute('aria-current', 'true', { timeout: 12_000 });
 
     const sound = page.getByRole('button', { name: /mute the music|turn the music on/i });
     await expect(sound).toHaveAttribute('aria-pressed', 'true');

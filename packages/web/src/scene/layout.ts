@@ -12,6 +12,8 @@ export interface ShotSpec {
 // without being told. `layoutVersion` in the scene store tells React when to re-render.
 export const ROOMS: RoomSpec[] = [];
 export const DEVICE_POS: Record<string, Vec3> = {};
+/** What each room is called, for its label in the scene (ids are for machines: `living_room`). */
+export const ROOM_NAMES: Record<string, string> = {};
 
 export const setLayout = (layout: Layout) => {
   ROOMS.splice(0, ROOMS.length, ...layout.rooms);
@@ -19,7 +21,11 @@ export const setLayout = (layout: Layout) => {
   Object.assign(DEVICE_POS, layout.pos);
   scene.set((s) => ({ layoutVersion: s.layoutVersion + 1 }));
 };
-export const applyConfig = (config: HomeDraft) => setLayout(autoLayout(config));
+export const applyConfig = (config: HomeDraft) => {
+  for (const id of Object.keys(ROOM_NAMES)) delete ROOM_NAMES[id];
+  for (const r of config.rooms) ROOM_NAMES[r.id] = r.name;
+  setLayout(autoLayout(config));
+};
 
 export const roomOf = (id: string) => ROOMS.find((r) => r.id === id);
 

@@ -3,7 +3,7 @@ import { Html } from './Html.tsx';
 import { PALETTE as P } from './palette.ts';
 import { useScene } from './store.ts';
 import type { Wall } from '@receipts/core';
-import type { RoomSpec, Vec3 } from './layout.ts';
+import { ROOM_NAMES, type RoomSpec, type Vec3 } from './layout.ts';
 
 const WALL_H = 1.2;
 const T = 0.15;
@@ -46,7 +46,7 @@ export default function Room({ room, active, onPick }: { room: RoomSpec; active:
           tabIndex={overview ? 0 : -1}
           onClick={() => onPick(room.id)}
         >
-          {room.id}
+          {ROOM_NAMES[room.id] ?? room.id.replace(/_/g, ' ')}
         </button>
       </Html>
     </group>

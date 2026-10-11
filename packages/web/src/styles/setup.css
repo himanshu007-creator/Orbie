@@ -188,3 +188,37 @@ html[data-calm='true'] .step {
     grid-template-columns: 1fr;
   }
 }
+
+/* The import list: tick, name, room, kind. Everything fits the panel; the buttons stay in reach at the bottom. */
+.rows.pick li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 6px 10px;
+}
+.rows.pick input[type='text'] {
+  min-width: 0;
+  width: 100%;
+}
+.rows.pick .tag {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(155 107 255 / 0.18);
+  color: var(--violet-soft);
+  font-size: 12px;
+}
+.setup .actions {
+  position: sticky;
+  bottom: 0;
+  grid-auto-flow: column;
+  justify-content: space-between;
+  padding: 10px 0 2px;
+  background: linear-gradient(transparent, rgb(21 16 31 / 0.96) 30%);
+}
+.setup {
+  scrollbar-width: none;
+}
+.setup::-webkit-scrollbar {
+  display: none;
+}

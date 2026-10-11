@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useScene } from '../scene/store.ts';
+import { hasWebGL2, useScene } from '../scene/store.ts';
 import { Tally } from '../ui/Tally.tsx';
 import type { RouteName } from './route.ts';
 
@@ -59,7 +59,8 @@ export function Splash({ route }: { route: RouteName }) {
   const loading = useRef(true);
   const rendered = useScene((s) => s.rendered);
   // Calm mode and browsers without WebGL never draw the scene, so they are not held up for it.
-  const sceneWanted = !document.documentElement.dataset.calm && !!document.createElement('canvas').getContext('webgl2');
+  // Probed once: every probe opens a WebGL context, and browsers keep only a handful alive.
+  const [sceneWanted] = useState(() => !document.documentElement.dataset.calm && hasWebGL2());
 
   // The first cover stays until the house has drawn, so nobody waits in front of an empty page.
   useEffect(() => {

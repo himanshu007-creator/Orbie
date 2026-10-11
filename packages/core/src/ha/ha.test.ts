@@ -94,6 +94,22 @@ describe('preview mode (the default for a real home)', () => {
 });
 
 describe('live mode', () => {
+  it('lets the same command through right after a preview, once live control is armed', async () => {
+    const hub = createMockHub();
+    let live = false;
+    const { engine } = await connect(hub, () => live);
+    const first = await engine.act(
+      (await engine.plan({ action: 'off', target_text: 'kitchen light strip' }, {})).plan_id,
+    );
+    expect(first.receipt.dry).toBe(true);
+    live = true;
+    const again = await engine.plan({ action: 'off', target_text: 'kitchen light strip' }, {});
+    expect(again.verdict).toBe('allow');
+    const second = await engine.act(again.plan_id);
+    expect(second).toMatchObject({ collapsed: false, receipt: { evidence: 'A' } });
+    expect(hub.calls).toHaveLength(1);
+  });
+
   it('calls the service, gets evidence A, and does not log its own echo as a ghost', async () => {
     const hub = createMockHub();
     let live = false;

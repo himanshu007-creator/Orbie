@@ -6,9 +6,12 @@ const URL = 'http://127.0.0.1:3101';
 
 export default defineConfig({
   testDir: 'e2e',
-  timeout: 60_000,
+  timeout: 90_000,
+  // The 3D scene is drawn in software here (no GPU), so the defaults of five seconds are too tight.
+  expect: { timeout: 12_000 },
   workers: 1,
   use: {
+    actionTimeout: 20_000,
     baseURL: URL,
     viewport: { width: 1440, height: 900 },
     launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] },

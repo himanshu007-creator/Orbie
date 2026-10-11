@@ -124,6 +124,7 @@
   color: var(--ok);
 }
 .paper .stamp[data-kind='PARTIAL'],
+.paper .stamp[data-kind='DRY RUN'],
 .paper .stamp[data-kind='FENCED'] {
   color: var(--warn);
 }
@@ -165,7 +166,8 @@
 .timeline .stamp[data-kind='VERIFIED'] {
   color: var(--mint);
 }
-.timeline .stamp[data-kind='PARTIAL'] {
+.timeline .stamp[data-kind='PARTIAL'],
+.timeline .stamp[data-kind='DRY RUN'] {
   color: var(--amber);
 }
 .timeline .stamp[data-kind='UNEXPLAINED'],

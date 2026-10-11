@@ -153,7 +153,7 @@ export class Engine {
         }),
       };
     if (p.verdict === 'collapse')
-      return { collapsed: true, receipt: this.ledger.items.findLast((r) => r.kind === 'action')! };
+      return { collapsed: true, receipt: this.ledger.items.findLast((r) => r.kind === 'action' && !r.dry)! };
     // In preview mode (a real home with nothing armed) the plan runs and is recorded, but no device is touched. The
     // receipt says so: it carries the intended change, evidence C, and the dry flag.
     const dry = this.home.dry === true;

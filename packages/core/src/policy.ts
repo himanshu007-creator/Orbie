@@ -2,8 +2,10 @@ import type { Device, Hit, Power, Receipt, Verdict } from './schemas.ts';
 
 export type Draft2 = { device: Device; to: Power }[];
 
+// A dry run touched nothing, so it never counts as "already done" or as a toggle: arming live control right after a
+// preview must let the same command through.
 const within = (h: Receipt[], now: number, ms: number) =>
-  h.filter((r) => r.kind !== 'observed' && now - Date.parse(r.ts) <= ms);
+  h.filter((r) => r.kind !== 'observed' && !r.dry && now - Date.parse(r.ts) <= ms);
 const sameChanges = (r: Receipt, p: Draft2) =>
   r.changes.length === p.length && p.every((c) => r.changes.some((x) => x.id === c.device.id && x.to === c.to));
 

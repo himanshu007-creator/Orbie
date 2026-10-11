@@ -101,6 +101,11 @@ export function ReceiptCard({
             {skipped} other device{skipped === 1 ? '' : 's'} skipped (other rooms or not lights).
           </p>
         )}
+        {r.dry && (
+          <p className="paper-note">
+            Preview mode: this is what would have happened. Nothing was changed, so there is nothing to undo.
+          </p>
+        )}
         <p className="paper-note">
           {WHO[r.actor]} · evidence <abbr title={EVIDENCE[r.evidence]}>{r.evidence}</abbr>
           {r.utterance && <> · “{r.utterance}”</>}

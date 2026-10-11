@@ -6,6 +6,7 @@ import {
   TriangleAlert,
   Undo2,
   Ban,
+  FlaskConical,
   FileQuestion,
   type LucideIcon,
 } from 'lucide-react';
@@ -20,6 +21,7 @@ const ICON: Record<StampKind, LucideIcon> = {
   REFUSED: Ban,
   'NO RECORD': FileQuestion,
   FENCED: Hand,
+  'DRY RUN': FlaskConical,
 };
 
 // Colour never carries the meaning alone: every stamp has an icon and a word.

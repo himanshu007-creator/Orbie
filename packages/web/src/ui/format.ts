@@ -33,20 +33,23 @@ export const STAMPS = [
   'REFUSED',
   'NO RECORD',
   'FENCED',
+  'DRY RUN',
 ] as const;
 export type StampKind = (typeof STAMPS)[number];
 
 export const stampFor = (r: Receipt): StampKind =>
-  r.kind === 'refusal'
-    ? 'REFUSED'
-    : r.kind === 'undo'
-      ? 'UNDONE'
-      : r.evidence === '?'
-        ? 'UNEXPLAINED'
-        : r.kind === 'observed'
-          ? 'OBSERVED'
-          : r.evidence === 'A'
-            ? 'VERIFIED'
-            : 'PARTIAL';
+  r.dry
+    ? 'DRY RUN'
+    : r.kind === 'refusal'
+      ? 'REFUSED'
+      : r.kind === 'undo'
+        ? 'UNDONE'
+        : r.evidence === '?'
+          ? 'UNEXPLAINED'
+          : r.kind === 'observed'
+            ? 'OBSERVED'
+            : r.evidence === 'A'
+              ? 'VERIFIED'
+              : 'PARTIAL';
 
 export const isOn = (s: string) => s === 'on' || s === 'unlocked';
