@@ -10,6 +10,9 @@ import { Dock } from '../ui/Dock.tsx';
 import type { Redacted } from '../ui/share.ts';
 import { Drawer, type DrawerView } from './Drawer.tsx';
 import { Playground } from './Playground.tsx';
+import { go } from '../shell/route.ts';
+import { Tour, tourDone } from './Tour.tsx';
+import { UnlockFlash } from '../ui/UnlockFlash.tsx';
 import { TopBar } from './TopBar.tsx';
 
 const BenchTable = lazy(() => import('../ui/BenchTable.tsx').then((m) => ({ default: m.BenchTable })));
@@ -18,7 +21,7 @@ const SharedReceipt = lazy(() => import('../ui/ShareSheet.tsx').then((m) => ({ d
 const StampBook = lazy(() => import('../ui/StampBook.tsx').then((m) => ({ default: m.StampBook })));
 const FloorPlan = lazy(() => import('../ui/FloorPlan.tsx'));
 
-type Sheet = 'playground' | 'stamps' | 'bench' | 'keys' | 'credits';
+type Sheet = 'playground' | 'stamps' | 'bench' | 'keys' | 'credits' | 'tour';
 const SPEECH_MS = 6000;
 
 interface Props {
@@ -34,6 +37,7 @@ export function Hud({ app, session, bus, shared, onCloseShared }: Props) {
   const use = <T,>(pick: (x: AppState) => T) => useStore(app.store, pick);
   const devices = use((x) => x.devices);
   const ghostIds = use((x) => x.ghostIds);
+  const ghostList = use((x) => x.ghosts);
   const tape = use((x) => x.tape);
   const chain = use((x) => x.chain);
   const freshId = use((x) => x.freshId);
@@ -44,6 +48,8 @@ export function Hud({ app, session, bus, shared, onCloseShared }: Props) {
   const chips = use((x) => x.chips);
   const muted = use((x) => x.muted);
   const calm = use((x) => x.calm);
+  const speak = use((x) => x.speak);
+  const unlocks = use((x) => x.unlocks);
   const view = use((x) => x.view);
   const config = use((x) => x.config);
   const sharing = use((x) => x.sharing);
@@ -54,6 +60,13 @@ export function Hud({ app, session, bus, shared, onCloseShared }: Props) {
   const speech = useScene((s) => s.speech);
   const [sheet, setSheet] = useState<Sheet>();
   const [listening, setListening] = useState(false);
+  const ready = use((x) => x.ready);
+  // First visit: offer the tour once the house has loaded. Automated browsers (tests) skip it.
+  useEffect(() => {
+    if (!ready || tourDone() || navigator.webdriver) return;
+    const t = setTimeout(() => setSheet((s) => s ?? 'tour'), 1800);
+    return () => clearTimeout(t);
+  }, [ready]);
   const [request, setRequest] = useState<{ view: DrawerView; n: number }>();
   const asked = useRef(0);
 
@@ -63,7 +76,7 @@ export function Hud({ app, session, bus, shared, onCloseShared }: Props) {
     return bus.subscribe((e) => (e === 'cycle' || e === 'unexplained' || e === 'summoned' ? ask('ghosts') : undefined));
   }, [bus]);
 
-  // Tally says each reply for a few seconds; the Tape keeps the history.
+  // Orbie says each reply for a few seconds; the Tape keeps the history.
   useEffect(() => {
     if (!reply) return;
     const tools = reply.calls.map((c) => c.name).join(' → ');
@@ -100,6 +113,7 @@ export function Hud({ app, session, bus, shared, onCloseShared }: Props) {
         ghosts={ghostIds.size > 0}
         ai={!!session.llm}
         muted={muted}
+        speak={speak}
         calm={calm}
         view={view}
         onFill={app.fill}
@@ -107,9 +121,11 @@ export function Hud({ app, session, bus, shared, onCloseShared }: Props) {
         onToggle={(what) =>
           what === 'sound'
             ? app.toggleMuted()
-            : what === 'calm'
-              ? app.toggleCalm()
-              : app.setView(view === '3d' ? '2d' : '3d')
+            : what === 'speak'
+              ? app.toggleSpeak()
+              : what === 'calm'
+                ? app.toggleCalm()
+                : app.setView(view === '3d' ? '2d' : '3d')
         }
       />
 
@@ -145,12 +161,14 @@ export function Hud({ app, session, bus, shared, onCloseShared }: Props) {
         freshId={freshId}
         chain={chain}
         request={request}
-        ghostNames={devices.filter((d) => ghostIds.has(d.id)).map((d) => ({ id: d.id, name: d.name }))}
+        ghosts={ghostList}
+        onPlayground={() => setSheet('playground')}
         onUndo={() => app.send('undo that', false)}
-        onShare={() => app.send('share that', false)}
+        onShare={app.share}
         onWhy={(name) => app.send(`why did the ${name} change?`, false)}
       />
 
+      <UnlockFlash item={unlocks[0]} calm={calm} onDone={app.dismissUnlock} />
       {awaiting?.needs_confirmation && <ConfirmCard plan={awaiting} onConfirm={app.confirm} onCancel={app.cancel} />}
       <Dock
         chips={chips}
@@ -158,9 +176,18 @@ export function Hud({ app, session, bus, shared, onCloseShared }: Props) {
         draft={draft}
         serverStt={!!session.stt}
         onSend={app.send}
+        onCommand={(c) => {
+          const a = c.action;
+          if (a.kind === 'open')
+            a.what === 'tape' ? setRequest({ view: 'tape', n: ++asked.current }) : setSheet(a.what);
+          else if (a.kind === 'toggle')
+            a.what === 'sound' ? app.toggleMuted() : a.what === 'speak' ? app.toggleSpeak() : app.toggleCalm();
+          else if (a.kind === 'go') go(a.to);
+        }}
         onListening={setListening}
       />
 
+      {sheet === 'tour' && <Tour onClose={close} />}
       {sheet === 'credits' && <Credits onClose={close} />}
       {sheet === 'keys' && <Shortcuts onClose={close} />}
       <Suspense>

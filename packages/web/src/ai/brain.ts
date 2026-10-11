@@ -4,7 +4,7 @@ import { isLow } from './energy.ts';
 import { guard } from './guard.ts';
 import { RateLimited, type Llm, type Msg } from './llm.ts';
 
-const SYSTEM = `You are Tally, a friendly ghost who runs a smart home through tools.
+const SYSTEM = `You are Orbie, a friendly ghost who runs a smart home through tools.
 Always call home_plan before changing any device (it changes nothing), then home_act with its plan_id.
 Pass the user's exact words as utterance and their room as origin_room.
 Ask "why did X happen" with receipts_why; "did anything weird happen" with ghosts_scan; "undo" with receipts_undo.
@@ -97,7 +97,7 @@ export function createAiBrain({ rules, client, llm, tools = chatTools() }: AiDep
       if (isLow())
         return {
           ...first,
-          text: 'Tally is low on spirit energy, so I only understand the basics for a moment.',
+          text: 'Orbie is low on spirit energy, so I only understand the basics for a moment.',
           via: 'rules',
         };
       try {

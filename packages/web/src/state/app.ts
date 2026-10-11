@@ -2,12 +2,13 @@ import { toast } from 'sonner';
 import type { Call, ChaosName, HomeDraft, Receipt, Reply, ToolName, ToolOut } from '@receipts/core';
 import type { Session } from '../client/session.ts';
 import type { Bus, GameEvent } from '../game/events.ts';
-import { createGame } from '../game/profile.ts';
+import { createGame, type Unlocked } from '../game/profile.ts';
 import type { Chip } from '../ui/Dock.tsx';
 import type { LiveDevice } from '../ui/types.ts';
-import { music, settings, sfx } from '../ui/sfx.ts';
+import { applyMute, settings, sfx, sound, toggleMuted } from '../ui/sfx.ts';
 import type { MascotState } from '../ui/Tally.tsx';
 import { speak } from '../ui/voice.ts';
+import { kv } from '../client/idb.ts';
 import { hasWebGL2 } from '../scene/store.ts';
 import type { GhostPlot } from '../ai/ghostPlot.ts';
 import { applyConfig } from '../scene/layout.ts';
@@ -22,6 +23,8 @@ export interface AppState {
   config?: HomeDraft;
   devices: LiveDevice[];
   ghostIds: ReadonlySet<string>;
+  /** What the ghost scan found, for the Ghosts tab. */
+  ghosts: { id: string; name: string; count: number; periodMin?: number }[];
   tape: Receipt[];
   chain?: ToolOut<'receipts_timeline'>['chain'];
   freshId?: string;
@@ -33,28 +36,37 @@ export interface AppState {
   busy: boolean;
   chips: Chip[];
   muted: boolean;
+  /** Read every reply aloud, not only the ones that answer a spoken question. */
+  speak: boolean;
   calm: boolean;
   naive: boolean;
   /** 3D diorama or the 2D floor plan. The 2D plan is also the fallback without WebGL2 and in Calm mode. */
   view: '3d' | '2d';
   sharing?: Receipt;
   lastCommand?: string;
-  /** The story of the current haunting, shown in Tally's speech bubble. */
+  /** The story of the current haunting, shown in Orbie's speech bubble. */
   story?: Pick<GhostPlot, 'title' | 'story'>;
   /** Text a case hint put in the input box; `n` makes repeats of the same text count as new. */
   draft?: { text: string; n: number };
+  /** Achievements waiting to be shown, oldest first. */
+  unlocks: (Unlocked & { id: number })[];
 }
 
-const START_CHIPS: Chip[] = [
-  { label: 'Lights off', say: 'lights off' },
-  { label: 'Everything off', say: 'turn everything off' },
-  { label: 'Why did the hallway lamp turn on?', say: 'why did the hallway lamp turn on?' },
-];
+// Suggestions name a real device from the home on stage, so they work in any home, not only the demo apartment.
+const startChips = (devices: LiveDevice[]): Chip[] => {
+  const lamp = devices.find((d) => d.kind === 'light') ?? devices[0];
+  const name = lamp?.name.toLowerCase();
+  return [
+    { label: 'Lights off', say: 'lights off' },
+    { label: 'Everything off', say: 'turn everything off' },
+    ...(name ? [{ label: `Why did the ${name} turn on?`, say: `why did the ${name} turn on?` }] : []),
+  ];
+};
 
 const find = <N extends ToolName>(calls: Call[], name: N) =>
   calls.find((c) => c.name === name)?.out as ToolOut<N> | undefined;
 
-const chipsFor = (reply: Reply, last?: string): Chip[] => {
+const chipsFor = (reply: Reply, devices: LiveDevice[], last?: string): Chip[] => {
   const act = find(reply.calls, 'home_act');
   const why = find(reply.calls, 'receipts_why');
   const ghosts = find(reply.calls, 'ghosts_scan');
@@ -79,19 +91,22 @@ const chipsFor = (reply: Reply, last?: string): Chip[] => {
       { label: 'Why did it happen?', say: `why did the ${ghosts.ghosts[0]!.name.toLowerCase()} change?` },
       { label: 'Share', say: 'share that' },
     ];
-  return START_CHIPS;
+  return startChips(devices);
 };
 
 export function createApp(session: Session, bus: Bus) {
   const store = createStore<AppState>({
     devices: [],
     ghostIds: new Set(),
+    ghosts: [],
     tape: [],
     ready: false,
     mascot: 'idle',
     busy: false,
-    chips: START_CHIPS,
-    muted: false,
+    chips: startChips([]),
+    unlocks: [],
+    speak: kv.get<boolean>('speak') ?? true,
+    muted: sound.get().muted,
     calm: matchMedia('(prefers-reduced-motion: reduce)').matches,
     naive: false,
     view: hasWebGL2() && !matchMedia('(prefers-reduced-motion: reduce)').matches ? '3d' : '2d',
@@ -99,10 +114,11 @@ export function createApp(session: Session, bus: Bus) {
 
   // Calm mode and the mute toggle both silence sound; calm also drops confetti.
   const syncSound = () => {
-    settings.muted = store.get().muted || store.get().calm;
-    music.mute(settings.muted);
+    settings.calm = store.get().calm;
+    applyMute();
   };
   syncSound();
+  sound.subscribe(() => store.set({ muted: sound.get().muted }));
   let idleTimer = 0;
   const mood = (mascot: MascotState) => {
     store.set({ mascot });
@@ -110,6 +126,7 @@ export function createApp(session: Session, bus: Bus) {
     idleTimer = window.setTimeout(() => store.set({ mascot: 'idle' }), 3000);
   };
 
+  let unlockId = 0;
   const game = createGame(bus, {
     juice: (j) => {
       const sound = j.sfx && sfx[j.sfx];
@@ -120,6 +137,10 @@ export function createApp(session: Session, bus: Bus) {
         void import('canvas-confetti').then((m) => m.default({ particleCount: 60, spread: 70, origin: { y: 0.7 } }));
     },
     toast: (text) => toast(text),
+    unlock: (a) => {
+      sfx.achievement();
+      store.set((s) => ({ unlocks: [...s.unlocks, { ...a, id: ++unlockId }] }));
+    },
     rankUp: (name) => {
       toast.success(`Rank up: ${name}`);
       sfx.levelUp();
@@ -137,6 +158,7 @@ export function createApp(session: Session, bus: Bus) {
     store.set((s) => ({
       devices: devices as LiveDevice[],
       ghostIds: new Set(ghosts.map((g) => g.id)),
+      ghosts: ghosts.map((g) => ({ id: g.id, name: g.name, count: g.count, periodMin: g.cycle?.periodMin })),
       tape: receipts,
       chain,
       ready: true,
@@ -157,10 +179,11 @@ export function createApp(session: Session, bus: Bus) {
   };
 
   const present = async (reply: Reply, spoken: boolean) => {
-    store.set({ reply, chips: chipsFor(reply, store.get().lastCommand) });
+    store.set({ reply, chips: chipsFor(reply, store.get().devices, store.get().lastCommand) });
     if (reply.awaiting?.needs_confirmation) store.set({ mascot: 'idle' });
     await refresh();
-    if (spoken && !settings.muted) speak(reply.text);
+    // Replies are read aloud by default; someone who talked to Orbie always gets spoken answers back.
+    if ((store.get().speak || spoken) && !store.get().muted && !store.get().calm) speak(reply.text);
   };
 
   const publish = (...events: GameEvent[]) => bus.publish(...events);
@@ -171,6 +194,8 @@ export function createApp(session: Session, bus: Bus) {
     applyConfig(config);
     store.set({ config });
     await refresh();
+    // Until something has been said, the suggestions follow the home.
+    if (!store.get().reply) store.set((s) => ({ chips: startChips(s.devices) }));
   };
 
   return {
@@ -178,6 +203,7 @@ export function createApp(session: Session, bus: Bus) {
     game,
     refresh,
     loadHome,
+    ha: session.ha,
     saveHome: async (config: HomeDraft) => {
       await session.home.save(config);
       await loadHome();
@@ -221,7 +247,14 @@ export function createApp(session: Session, bus: Bus) {
         await refresh();
       }),
     fill: (text: string) => store.set((s) => ({ draft: { text, n: (s.draft?.n ?? 0) + 1 } })),
-    toggleMuted: () => (store.set((s) => ({ muted: !s.muted })), syncSound()),
+    toggleMuted,
+    share: (r: Receipt) => store.set({ sharing: r }),
+    toggleSpeak: () => {
+      const speak = !store.get().speak;
+      kv.set('speak', speak);
+      store.set({ speak });
+    },
+    dismissUnlock: () => store.set((s) => ({ unlocks: s.unlocks.slice(1) })),
     toggleCalm: () => {
       store.set((s) => ({ calm: !s.calm, view: s.calm ? s.view : '2d' }));
       syncSound();

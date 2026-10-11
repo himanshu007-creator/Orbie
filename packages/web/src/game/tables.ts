@@ -23,7 +23,7 @@ export const CASES = [
     steps: [
       { on: 'summoned', hint: 'Tap "Summon a ghost" under the house' },
       { on: 'unexplained', hint: 'Ask why the hallway lamp turned on', chip: 'why did the hallway lamp turn on?' },
-      { on: 'cycle', hint: 'Ask Tally to show the ghosts', chip: 'show ghosts' },
+      { on: 'cycle', hint: 'Ask Orbie to show the ghosts', chip: 'show ghosts' },
     ],
   },
   {
@@ -64,15 +64,21 @@ export const BENCH_XP = 25;
 export const xpFor = (e: GameEvent) =>
   ACHIEVEMENTS.find((a) => a.on === e)?.xp ?? (e.startsWith('bench:') ? BENCH_XP : 0);
 
-export const STAMP_BOOK = [
-  'VERIFIED',
-  'FENCED',
-  'UNEXPLAINED',
-  'UNDONE',
-  'GHOSTBUSTED',
-  'SHOW & TELL',
-  'BOSS RUSH',
-] as const;
+/** Every stamp in the book, with how to earn it. Locked stamps show this, so nothing is a mystery. */
+export const STAMP_INFO = {
+  VERIFIED: { how: 'Print your first receipt.', try: 'Say "lights off".' },
+  FENCED: {
+    how: 'Watch a protected device get fenced.',
+    try: 'Say "turn everything off" and look for the freezer and grow lights.',
+  },
+  UNEXPLAINED: { how: 'Get an honest "I can\'t tell".', try: 'Ask why about something no command caused.' },
+  UNDONE: { how: 'Undo an action.', try: 'Do something, then say "undo that".' },
+  GHOSTBUSTED: { how: 'Spot a ghost cycle.', try: 'Open the Playground, summon a ghost, then ask "any ghosts?".' },
+  'SHOW & TELL': { how: 'Share a redacted receipt.', try: 'Say "share that" after any action.' },
+  'HOME BUILDER': { how: 'Build or connect your own home.', try: 'Menu, then Set up my home.' },
+  'BOSS RUSH': { how: 'Clear every Phantom Bench level.', try: 'Menu, then Phantom Bench, then Run the bench.' },
+} as const;
+export const STAMP_BOOK = Object.keys(STAMP_INFO) as (keyof typeof STAMP_INFO)[];
 export type BookStamp = (typeof STAMP_BOOK)[number];
 export const STAMP_KIND: Record<BookStamp, StampKind | undefined> = {
   VERIFIED: 'VERIFIED',
@@ -81,6 +87,7 @@ export const STAMP_KIND: Record<BookStamp, StampKind | undefined> = {
   UNDONE: 'UNDONE',
   GHOSTBUSTED: undefined,
   'SHOW & TELL': undefined,
+  'HOME BUILDER': undefined,
   'BOSS RUSH': undefined,
 };
 

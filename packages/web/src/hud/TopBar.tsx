@@ -2,10 +2,12 @@ import {
   BookMarked,
   Box,
   CircleHelp,
+  Compass,
   Ellipsis,
   FlaskConical,
   Home,
   Info,
+  Mic,
   Map as MapIcon,
   Moon,
   ScrollText,
@@ -17,7 +19,7 @@ import {
 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import type { Receipt } from '@receipts/core';
-import { CASES, rankFor } from '../game/tables.ts';
+import { CASES, RANKS, rankFor } from '../game/tables.ts';
 import type { Profile } from '../game/profile.ts';
 import { go } from '../shell/route.ts';
 import { EnergyMeter } from '../ui/EnergyMeter.tsx';
@@ -36,14 +38,15 @@ interface Props {
   ghosts: boolean;
   ai: boolean;
   muted: boolean;
+  speak: boolean;
   calm: boolean;
   view: '3d' | '2d';
   onFill(text: string): void;
-  onOpen(what: 'playground' | 'stamps' | 'bench' | 'keys' | 'credits' | 'tape'): void;
-  onToggle(what: 'sound' | 'calm' | 'view'): void;
+  onOpen(what: 'playground' | 'stamps' | 'bench' | 'keys' | 'credits' | 'tape' | 'tour'): void;
+  onToggle(what: 'sound' | 'speak' | 'calm' | 'view'): void;
 }
 
-/** Tally with an XP ring around her; a rose dot says ghosts exist. Click for rank and the ghost gauge. */
+/** Orbie with an XP ring around her; a rose dot says ghosts exist. Click for rank and the ghost gauge. */
 function Avatar({
   xp,
   mascot,
@@ -62,7 +65,7 @@ function Avatar({
         data-hud
         data-trigger
         aria-expanded={pop.open}
-        aria-label={`Tally, rank ${rank.name}. Open profile`}
+        aria-label={`Orbie, rank ${rank.name}. Open profile`}
         onClick={pop.toggle}
       >
         <svg viewBox="0 0 48 48" className="ring" aria-hidden>
@@ -81,8 +84,32 @@ function Avatar({
       </button>
       {pop.open && (
         <Pop label="Profile">
-          <h2>{rank.name}</h2>
-          <p className="dim">{next ? `${xp} of ${next.at} XP to ${next.name}` : `${xp} XP, top rank`}</p>
+          <div className="profile-head">
+            <Tally state={mascot} size={52} />
+            <div>
+              <small className="dim">Your rank</small>
+              <h2>{rank.name}</h2>
+            </div>
+            <b className="mono xp">{xp} XP</b>
+          </div>
+          <div className="ladder" role="img" aria-label={`Rank ladder, you are ${rank.name}`}>
+            {RANKS.map((r) => (
+              <span
+                key={r.name}
+                data-done={xp >= r.at}
+                data-now={r.name === rank.name}
+                title={`${r.name}, ${r.at} XP`}
+              />
+            ))}
+          </div>
+          <div className="rankbar" aria-hidden>
+            <span style={{ width: `${next ? (into / span) * 100 : 100}%` }} />
+          </div>
+          <p className="dim">
+            {next
+              ? `${next.at - xp} XP to ${next.name}. Every receipt, undo and discovery counts.`
+              : 'Top rank. Archivist of ghosts.'}
+          </p>
           {ai && <EnergyMeter />}
           <Suspense>
             <Meter tape={tape} />
@@ -159,6 +186,12 @@ const ITEMS: Item[] = [
     run: (p) => p.onToggle('sound'),
   },
   {
+    id: 'speak',
+    label: (p) => (p.speak ? 'Replies read aloud: on' : 'Replies read aloud: off'),
+    icon: () => <Mic size={16} />,
+    run: (p) => p.onToggle('speak'),
+  },
+  {
     id: 'view',
     label: (p) => (p.view === '3d' ? 'Switch to 2D plan' : 'Switch to 3D house'),
     icon: (p) => (p.view === '3d' ? <MapIcon size={16} /> : <Box size={16} />),
@@ -180,7 +213,8 @@ const ITEMS: Item[] = [
   { id: 'stamps', label: () => 'Stamp Book', icon: () => <BookMarked size={16} />, run: (p) => p.onOpen('stamps') },
   { id: 'bench', label: () => 'Phantom Bench', icon: () => <Trophy size={16} />, run: (p) => p.onOpen('bench') },
   { id: 'setup', label: () => 'Set up my home', icon: () => <Wrench size={16} />, run: () => go('#/setup') },
-  { id: 'landing', label: () => 'About Receipts', icon: () => <Home size={16} />, run: () => go('#/') },
+  { id: 'landing', label: () => 'About Orbie', icon: () => <Home size={16} />, run: () => go('#/') },
+  { id: 'tour', label: () => 'Take the tour', icon: () => <Compass size={16} />, run: (p) => p.onOpen('tour') },
   { id: 'keys', label: () => 'Shortcuts', icon: () => <CircleHelp size={16} />, run: (p) => p.onOpen('keys') },
   { id: 'credits', label: () => 'Credits', icon: () => <Info size={16} />, run: (p) => p.onOpen('credits') },
 ];
@@ -233,12 +267,25 @@ export function TopBar(p: Props) {
   return (
     <header className="topbar">
       <Avatar {...p} />
-      <h1 data-hud>Receipts</h1>
-      <span className="soft pill" data-hud title="Simulated Alexa+-style assistant. MCP over Streamable HTTP.">
-        <Sparkles size={14} aria-hidden /> Simulated
-      </span>
+      <div className="brand" data-hud>
+        <h1>Orbie</h1>
+        <span className="soft pill" title="Simulated Alexa+-style assistant. MCP over Streamable HTTP.">
+          <Sparkles size={14} aria-hidden /> Simulated
+        </span>
+      </div>
       <span className="spacer" />
       <Quest {...p} />
+      <button
+        type="button"
+        className="soft icon"
+        data-hud
+        aria-pressed={!p.muted}
+        aria-label={p.muted ? 'Turn the music and sounds on' : 'Mute the music and sounds'}
+        title={p.muted ? 'Sound is off' : 'Mute music and sounds'}
+        onClick={() => p.onToggle('sound')}
+      >
+        {p.muted ? <VolumeX size={18} aria-hidden /> : <Volume2 size={18} aria-hidden />}
+      </button>
       <Menu {...p} />
     </header>
   );

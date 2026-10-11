@@ -75,7 +75,7 @@ ${rows.join('\n')}
 <text x="40" y="470" font-size="20">Protected devices fenced: ${r.fenced}</text>
 <text x="40" y="504" font-size="20" fill="#5B574C">Evidence grade ${r.evidence}</text>
 <g transform="translate(270 590) rotate(-6)"><rect x="-150" y="-36" width="300" height="72" rx="8" fill="none" stroke="${color}" stroke-width="5"/><text text-anchor="middle" y="12" font-size="34" font-weight="700" fill="${color}">${r.stamp}</text></g>
-<text x="270" y="650" font-size="14" text-anchor="middle" fill="#5B574C">names and rooms redacted · receipts</text>
+<text x="270" y="650" font-size="14" text-anchor="middle" fill="#5B574C">names and rooms redacted · orbie</text>
 </g></svg>`;
 }
 

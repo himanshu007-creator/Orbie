@@ -5,7 +5,6 @@ import {
   createEngine,
   createNaive,
   localClient,
-  memoryStorage,
   homeFromConfig,
   phantom,
   runChaos,
@@ -18,6 +17,8 @@ import {
 } from '@receipts/core';
 import { createAiBrain } from '../ai/brain.ts';
 import { aiStatus, httpLlm, type Llm } from '../ai/llm.ts';
+import { buildDemoHome, demoLink, serverLink, type HaLink } from './ha.ts';
+import { idbStorage, kv } from './idb.ts';
 import { mcpClient } from './mcp.ts';
 
 export interface Admin {
@@ -32,6 +33,7 @@ export interface HomeStore {
 }
 export interface Session {
   home: HomeStore;
+  ha: HaLink;
   client: ToolClient;
   admin: Admin;
   brain: Brain;
@@ -44,38 +46,42 @@ export interface Session {
   local: boolean;
 }
 
-const HOME_KEY = 'receipts.home.v1';
-// Browser storage can be missing or throw; a bad or missing value just means the demo apartment.
+const HOME_KEY = 'home';
+// A bad or missing saved home just means the demo apartment.
 const readLocalHome = (): HomeDraft | undefined => {
-  try {
-    return HomeConfig.parse(JSON.parse(localStorage.getItem(HOME_KEY) ?? 'null'));
-  } catch {
-    return undefined;
-  }
+  const saved = HomeConfig.safeParse(kv.get(HOME_KEY));
+  return saved.success ? saved.data : undefined;
 };
 
 /** `wrap` decorates only the assistant's tool calls (the game listens there); SimShow's own refresh calls stay raw. */
 export async function createSession(wrap: (c: ToolClient) => ToolClient): Promise<Session> {
+  const status = await aiStatus();
+  const llm = status.ai ? httpLlm : undefined;
   if (import.meta.env.VITE_MODE === 'local') {
     const stored = readLocalHome();
-    const engine = await createEngine(memoryStorage(), { tone: 'receipts', home: stored && homeFromConfig(stored) });
+    const engine = await createEngine(idbStorage(), {
+      tone: 'receipts',
+      home: stored && (await buildDemoHome(stored)),
+    });
     const client = localClient(engine);
+    const wrapped = wrap(client);
+    const rules = createBrain(wrapped);
     return {
+      ha: demoLink,
       home: {
         get: async () => readLocalHome() ?? DEMO_CONFIG,
         save: async (config) => {
           const valid = HomeConfig.parse(config);
-          try {
-            localStorage.setItem(HOME_KEY, JSON.stringify(valid));
-          } catch {
-            /* the home still works for this visit */
-          }
-          engine.setHome(homeFromConfig(valid));
+          kv.set(HOME_KEY, valid);
+          engine.setHome(await buildDemoHome(valid));
         },
       },
       client,
-      brain: createBrain(wrap(client)),
-      naive: createNaive(engine.home),
+      brain: llm ? createAiBrain({ rules, client: wrapped, llm }) : rules,
+      llm,
+      stt: status.stt,
+      // The assistant without Receipts follows whichever home is on stage.
+      naive: { say: (utterance) => createNaive(engine.home).say(utterance) },
       admin: {
         chaos: (name) => runChaos(engine, name),
         ghost: async (plot) => {
@@ -89,8 +95,6 @@ export async function createSession(wrap: (c: ToolClient) => ToolClient): Promis
   const client = await mcpClient('/mcp');
   const wrapped = wrap(client);
   const rules = createBrain(wrapped);
-  const status = await aiStatus();
-  const llm = status.ai ? httpLlm : undefined;
   const send = async (path: string, body?: unknown, method = 'POST') => {
     const r = await fetch(path, {
       method,
@@ -100,6 +104,7 @@ export async function createSession(wrap: (c: ToolClient) => ToolClient): Promis
     if (!r.ok) throw new Error(await r.text());
   };
   return {
+    ha: serverLink,
     home: {
       // If the server is older or unreachable the house must not vanish: fall back to the demo apartment.
       get: () =>

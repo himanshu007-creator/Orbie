@@ -33,7 +33,7 @@ export const toEvents = <N extends ToolName>(name: N, args: ToolIn<N>, o: ToolOu
   return [];
 };
 
-/** One tool call as the world sees it: the camera, Tally and the arcs react to these, the game to the events. */
+/** One tool call as the world sees it: the camera, Orbie and the arcs react to these, the game to the events. */
 export type CallInfo =
   | { phase: 'start'; name: ToolName }
   | { phase: 'done'; name: ToolName; out: object }

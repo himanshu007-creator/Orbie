@@ -32,7 +32,7 @@ export function Tally({ state, size = 120 }: { state: MascotState; size?: number
       className="tally"
       data-state={state}
       role="img"
-      aria-label={`Tally the ghost, ${state}`}
+      aria-label={`Orbie the ghost, ${state}`}
     >
       <defs>
         <linearGradient id="tally-g" x1="0" y1="0" x2="0" y2="1">

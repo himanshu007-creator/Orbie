@@ -15,7 +15,7 @@ export type Llm = (messages: Msg[], tools?: ChatTool[], options?: LlmOptions) =>
 
 export class RateLimited extends Error {
   constructor() {
-    super('Tally is catching her breath');
+    super('Orbie is catching her breath');
   }
 }
 

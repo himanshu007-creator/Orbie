@@ -11,7 +11,7 @@ import { tallyPos } from './Tally3D.tsx';
 const mid = new Vector3();
 const end = new Vector3();
 
-// One arc from Tally to a device, with a pulse travelling along it: real MCP traffic, made visible.
+// One arc from Orbie to a device, with a pulse travelling along it: real MCP traffic, made visible.
 function Arc({ id }: { id: string }) {
   const line = useRef<{ setPoints(a: Vector3, b: Vector3, c: Vector3): void }>(null);
   const pulse = useRef<Mesh>(null);

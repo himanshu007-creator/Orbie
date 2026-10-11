@@ -38,12 +38,30 @@ export function createListener(cb: ListenerCallbacks) {
   };
 }
 
+const MAX_SPOKEN = 320;
+// Long answers are read up to the end of a sentence, so the voice never stops mid-word and never drones on.
+const shorten = (text: string) => {
+  if (text.length <= MAX_SPOKEN) return text;
+  const cut = text.slice(0, MAX_SPOKEN);
+  return cut.slice(0, Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('? '), cut.lastIndexOf('! ')) + 1 || MAX_SPOKEN);
+};
+
+export const hush = () => globalThis.speechSynthesis?.cancel();
+
 export const speak = (text: string) => {
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
+  const synth = globalThis.speechSynthesis;
+  if (!synth) return;
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(shorten(text));
   u.rate = 1.05;
-  u.voice = speechSynthesis.getVoices().find((v) => v.lang.startsWith('en') && v.localService) ?? null;
-  speechSynthesis.speak(u);
+  const voices = synth.getVoices();
+  u.voice =
+    voices.find((v) => v.lang.startsWith('en') && v.localService) ??
+    voices.find((v) => v.lang.startsWith('en')) ??
+    null;
+  // Chrome can leave the queue paused after a cancel; resuming makes sure this one is heard.
+  synth.resume();
+  synth.speak(u);
 };
 
 export const ERRORS: Record<string, string> = {

@@ -18,7 +18,7 @@ const Setup = lazy(() => import('../setup/Setup.tsx').then((m) => ({ default: m.
 const Hud = lazy(() => import('../hud/Hud.tsx').then((m) => ({ default: m.Hud })));
 
 // Where the house sits for each page: left of the text on the landing page and in the wizard, centred in the app.
-const FOCAL = { landing: 3.2, app: 0, setup: 4.6 } as const;
+const FOCAL = { landing: -2.8, app: 0, setup: 4.6 } as const;
 
 /**
  * One persistent canvas lives here for every page, so the camera keeps flying as you move from the landing page into

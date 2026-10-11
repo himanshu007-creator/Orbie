@@ -54,7 +54,7 @@ export const RULES: Rule[] = [
   },
 ];
 
-// Devices a finished call touched, for Tally to fly to and the arcs to reach.
+// Devices a finished call touched, for Orbie to fly to and the arcs to reach.
 export const targetsOf = (c: Done): string[] => {
   const o = c.out as Partial<ToolOut<'home_plan'> & ToolOut<'home_act'> & ToolOut<'receipts_why'>>;
   if (c.name === 'home_plan') return o.targets?.map((t) => t.id) ?? [];
@@ -80,7 +80,7 @@ export function createDirector(opts: { calm(): boolean }) {
     const cut = opts.calm();
     const room = roomOf(roomIdOf(beat.device) ?? '');
     scene.set({ focusRoom: room?.id } satisfies Partial<SceneState>);
-    flyTo(SHOTS.device(at), cut);
+    flyTo(SHOTS.device(at, room?.center), cut);
     if (beat.dome) {
       scene.set((s) => ({ domes: { ...s.domes, [beat.device]: performance.now() } }));
       sfx.pop();

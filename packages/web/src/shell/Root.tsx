@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Tally } from '../ui/Tally.tsx';
 import { boot } from './boot.ts';
 import { Landing } from './Landing.tsx';
+import { Splash } from './Splash.tsx';
 import { parseRoute, useHash } from './route.ts';
 
 type Live = Awaited<ReturnType<typeof boot>>;
@@ -11,16 +12,22 @@ export function Root() {
   const route = parseRoute(useHash());
   const [live, setLive] = useState<Live>();
   useEffect(() => void boot().then(setLive), []);
-  if (live) return <live.Shell session={live.session} bus={live.bus} />;
   return (
-    <div className="shell" data-route={route.name}>
-      {route.name === 'landing' ? (
-        <Landing />
+    <>
+      <Splash route={route.name} />
+      {live ? (
+        <live.Shell session={live.session} bus={live.bus} />
       ) : (
-        <div className="scene-loading">
-          <Tally state="thinking" size={96} />
+        <div className="shell" data-route={route.name}>
+          {route.name === 'landing' ? (
+            <Landing />
+          ) : (
+            <div className="scene-loading">
+              <Tally state="thinking" size={96} />
+            </div>
+          )}
         </div>
       )}
-    </div>
+    </>
   );
 }

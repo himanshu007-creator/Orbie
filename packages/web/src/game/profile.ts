@@ -1,3 +1,4 @@
+import { kv } from '../client/idb.ts';
 import { createStore, type Store } from '../state/store.ts';
 import type { Bus, GameEvent } from './events.ts';
 import { ACHIEVEMENTS, CASES, juiceFor, rankFor, xpFor, type Juice } from './tables.ts';
@@ -14,24 +15,19 @@ export interface Profile {
 const KEY = 'receipts.profile.v1';
 const EMPTY: Profile = { xp: 0, stamps: [], cases: {}, earned: [] };
 
-// Browser storage can be missing or throw (private windows), so the game must work without it.
-const load = (): Profile => {
-  try {
-    return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
-  } catch {
-    return EMPTY;
-  }
-};
-const save = (p: Profile) => {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(p));
-  } catch {
-    /* progress just will not persist */
-  }
-};
+// Progress lives in IndexedDB (hydrated at boot), so it survives reloads on the hosted demo too.
+const load = (): Profile => ({ ...EMPTY, ...kv.get<Partial<Profile>>(KEY) });
+const save = (p: Profile) => kv.set(KEY, p);
 
+export interface Unlocked {
+  label: string;
+  xp: number;
+  stamp?: string;
+}
 export interface GameHooks {
   juice(j: Juice): void;
+  /** A real achievement: the full-screen flash. Bench levels only toast, since nine can clear at once. */
+  unlock(a: Unlocked): void;
   toast(text: string): void;
   rankUp(name: string): void;
 }
@@ -53,9 +49,8 @@ export function createGame(bus: Bus, hooks: GameHooks): Store<Profile> {
       stamps: ach?.stamp && !p.stamps.includes(ach.stamp) ? [...p.stamps, ach.stamp] : p.stamps,
     };
     store.set(next);
-    hooks.toast(
-      `${xp ? `+${xp} XP · ` : ''}${ach?.label ?? `Bench level ${event.slice(6)} cleared`}${ach?.stamp ? ` · stamp: ${ach.stamp}` : ''}`,
-    );
+    if (ach) hooks.unlock({ label: ach.label, xp, stamp: ach.stamp });
+    else hooks.toast(`+${xp} XP · Bench level ${event.slice(6)} cleared`);
     if (rankFor(next.xp).index > before) hooks.rankUp(rankFor(next.xp).rank.name);
   };
 

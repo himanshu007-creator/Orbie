@@ -25,17 +25,30 @@ export function ChainBadge({ chain }: { chain: Chain }) {
   );
 }
 
-export function TimelineList({ receipts }: { receipts: Receipt[] }) {
+// "Ceiling light, Reading lamp → off", or "no change" when nothing actually moved. Long lists end in "+N more".
+const summary = (r: Receipt) => {
+  if (!r.changes.length) return r.kind === 'refusal' ? 'Refused, nothing changed' : r.kind;
+  const moved = r.changes.filter((c) => c.from !== c.to);
+  const shown = (moved.length ? moved : r.changes).slice(0, 2).map((c) => nameOf(c.id));
+  const more = (moved.length || r.changes.length) - shown.length;
+  const to = (moved[0] ?? r.changes[0]!).to;
+  return `${shown.join(', ')}${more > 0 ? ` +${more} more` : ''} → ${moved.length ? to : 'no change'}`;
+};
+
+export function TimelineList({ receipts, onOpen }: { receipts: Receipt[]; onOpen?(r: Receipt): void }) {
   if (!receipts.length) return <p className="view-note">Nothing recorded yet.</p>;
   return (
     <ol className="timeline">
       {receipts.map((r) => (
         <li key={r.id}>
-          <span className="mono">{hhmm(r.ts)}</span>
-          <span>
-            {WHO[r.actor]}: {r.changes.map((c) => `${nameOf(c.id)} ${c.from}→${c.to}`).join(', ') || r.kind}
-          </span>
-          <Stamp kind={stampFor(r)} delay={0} />
+          <button type="button" className="tl-row" onClick={() => onOpen?.(r)} aria-label={`Open receipt ${r.id}`}>
+            <span className="mono">{hhmm(r.ts)}</span>
+            <span className="tl-what">
+              <b>{WHO[r.actor]}</b>
+              <small>{summary(r)}</small>
+            </span>
+            <Stamp kind={stampFor(r)} delay={0} />
+          </button>
         </li>
       ))}
     </ol>

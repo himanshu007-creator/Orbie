@@ -204,3 +204,346 @@ html[data-calm='true'] .caret {
     padding: 72px 16px;
   }
 }
+
+/* The one grid column may shrink, so long commands scroll inside their own box instead of pushing the card wider. */
+.landing .copy {
+  grid-template-columns: minmax(0, 1fr);
+}
+.copyable {
+  min-width: 0;
+}
+
+/* Top bar */
+.lnav {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 60px;
+  padding: 0 max(16px, 3vw);
+  background: linear-gradient(rgb(11 8 20 / 0.85), rgb(11 8 20 / 0));
+  backdrop-filter: blur(10px);
+  mask-image: linear-gradient(#000 70%, transparent);
+}
+.lnav > * {
+  pointer-events: auto;
+}
+.lnav-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: 16px;
+  cursor: pointer;
+}
+.lnav ul {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lnav nav a {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 999px;
+  color: var(--dim);
+  font-size: 14px;
+  text-decoration: none;
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+.lnav nav a:hover {
+  color: var(--text);
+  background: rgb(155 107 255 / 0.14);
+}
+.lnav nav a[aria-current='true'] {
+  color: #fff;
+  background: rgb(155 107 255 / 0.28);
+}
+.lnav .btn {
+  min-height: 38px;
+}
+.lnav .sound[data-hint='true'] {
+  animation: sp-nudge 1.8s ease-in-out infinite;
+  box-shadow: 0 0 0 0 rgb(255 138 43 / 0.6);
+}
+@keyframes sp-nudge {
+  50% {
+    box-shadow: 0 0 0 8px rgb(255 138 43 / 0);
+  }
+}
+
+/* The page makes room for the bar */
+.band {
+  padding-top: 96px;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 138 43 / 0.5);
+  background: rgb(255 138 43 / 0.12);
+  color: #ffc58f;
+  font-size: 13px;
+  text-decoration: none;
+}
+.scrollhint {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--glass);
+  color: var(--dim);
+  font-size: 13px;
+  animation: sp-bob 2.4s ease-in-out infinite;
+}
+.band {
+  position: relative;
+}
+@keyframes sp-bob {
+  50% {
+    translate: -50% 5px;
+  }
+}
+
+.credits {
+  display: grid;
+  gap: 12px;
+  width: min(420px, 100%);
+}
+.credits .card {
+  min-height: 0;
+  padding: 18px 20px;
+}
+.credits h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.credits a:not(.soft) {
+  color: var(--violet-soft);
+}
+.credits .maker {
+  border: 1px solid rgb(255 138 43 / 0.35);
+}
+.credits .soft {
+  justify-self: start;
+}
+.guide {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding-left: 22px;
+}
+.guide b {
+  display: block;
+  color: var(--violet-soft);
+}
+.guide code,
+.docs code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--raised);
+  font: 13px var(--font-mono);
+}
+.docs {
+  max-width: 640px;
+}
+.docs a:not(.soft) {
+  color: var(--violet-soft);
+}
+@media (max-width: 900px) {
+  .lnav nav {
+    display: none;
+  }
+}
+
+/* Spooktoberfest splash */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 50% at 50% 55%, rgb(255 138 43 / 0.22), transparent 70%), linear-gradient(#1a0f2e, #0b0814 70%);
+  transition:
+    opacity 0.45s var(--ease),
+    clip-path 0.7s var(--ease);
+  clip-path: circle(150% at 50% 55%);
+}
+.splash[data-open='false'] {
+  opacity: 0;
+  clip-path: circle(0% at 50% 55%);
+  visibility: hidden;
+  transition:
+    opacity 0.45s var(--ease),
+    clip-path 0.7s var(--ease),
+    visibility 0s 0.7s;
+}
+.splash .stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.splash .pumpkin {
+  width: clamp(140px, 22vw, 200px);
+  filter: drop-shadow(0 0 28px rgb(255 138 43 / 0.55));
+  animation:
+    sp-bounce-in 0.7s var(--ease) both,
+    sp-sway 3s ease-in-out 0.7s infinite;
+}
+.splash .carve path {
+  fill: #ffe9a8;
+  filter: drop-shadow(0 0 6px #ffcf5c);
+  animation: sp-flicker 1.4s steps(1) infinite;
+}
+.splash .boo {
+  position: absolute;
+  right: -56px;
+  top: -34px;
+  animation: sp-float 2.6s ease-in-out infinite;
+  opacity: 0.95;
+}
+.splash p {
+  margin: 0;
+  color: #ffc58f;
+  letter-spacing: 0.04em;
+  font-size: 14px;
+}
+.splash p::after {
+  content: '';
+  display: inline-block;
+  width: 1.2em;
+  text-align: left;
+  animation: sp-dots 1.2s steps(4) infinite;
+}
+.bat {
+  position: absolute;
+  left: -60px;
+  width: 44px;
+  fill: #05030a;
+  stroke: rgb(155 107 255 / 0.5);
+  stroke-width: 0.6;
+  animation: sp-fly 3.2s linear infinite;
+}
+.embers i {
+  position: absolute;
+  bottom: -10px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--pumpkin);
+  box-shadow: 0 0 8px var(--pumpkin);
+  animation: sp-rise 3.4s ease-in infinite;
+}
+@keyframes sp-bounce-in {
+  from {
+    transform: scale(0.4) translateY(30px);
+    opacity: 0;
+  }
+}
+@keyframes sp-sway {
+  50% {
+    transform: rotate(2.5deg) translateY(-4px);
+  }
+}
+@keyframes sp-float {
+  50% {
+    transform: translateY(-10px) rotate(4deg);
+  }
+}
+@keyframes sp-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.78;
+  }
+  70% {
+    opacity: 0.95;
+  }
+}
+@keyframes sp-dots {
+  0% {
+    content: '';
+  }
+  25% {
+    content: '.';
+  }
+  50% {
+    content: '..';
+  }
+  75% {
+    content: '...';
+  }
+}
+@keyframes sp-fly {
+  to {
+    transform: translateX(calc(100vw + 140px)) translateY(-30px);
+  }
+}
+@keyframes sp-rise {
+  to {
+    transform: translateY(-110vh);
+    opacity: 0;
+  }
+}
+html[data-calm='true'] .splash,
+html[data-calm='true'] .splash * {
+  animation: none !important;
+}
+html[data-calm='true'] .splash {
+  clip-path: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash,
+  .splash * {
+    animation: none !important;
+  }
+  .splash {
+    clip-path: none;
+  }
+}
+
+.meet {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--dim);
+  font-size: 0.95rem;
+}
+.meet b {
+  color: var(--text);
+}
+
+/* The first screen: text on the left, the house in the open middle-right, the example receipt tucked bottom right. */
+#hero .typed {
+  align-self: flex-end;
+  width: min(300px, 100%);
+  margin-bottom: 10vh;
+}
+
+/* Until the 3D sky draws, the page shows the same purple, never a black void. */
+.shell {
+  background: radial-gradient(120% 90% at 50% 40%, #4a2a78, #2a1750 60%, #160c2e);
+}

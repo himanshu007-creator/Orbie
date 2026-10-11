@@ -1,6 +1,37 @@
 // Every cue has a synthesised version, so the app works with no audio files at all. Drop an mp3 named after the cue
 // into public/audio (see SFX.md) and it replaces the synth; a missing file just falls back.
-export const settings = { muted: false };
+import { createStore } from '../state/store.ts';
+
+const MUTE_KEY = 'receipts.muted';
+const readMuted = () => {
+  try {
+    return localStorage.getItem(MUTE_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
+/** What the person chose (`muted`), whether the browser is still holding sound back until a click (`blocked`). */
+export const sound = createStore({ muted: readMuted(), blocked: true });
+/** Calm mode also silences everything, whatever the mute switch says. */
+export const settings = { calm: false };
+const silent = () => sound.get().muted || settings.calm;
+const MUSIC_GAIN = 0.4;
+let score: HTMLAudioElement | undefined;
+
+export const setMuted = (muted: boolean) => {
+  sound.set({ muted });
+  try {
+    localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+  } catch {
+    /* the choice just will not be remembered */
+  }
+  applyMute();
+};
+export const toggleMuted = () => setMuted(!sound.get().muted);
+export const applyMute = () => {
+  if (score) score.muted = silent();
+};
 
 let ctx: AudioContext | undefined;
 let noise: AudioBuffer | undefined;
@@ -8,7 +39,7 @@ const ac = () => (ctx ??= new AudioContext());
 
 const out = () => {
   const g = ac().createGain();
-  g.gain.value = settings.muted ? 0 : 0.25;
+  g.gain.value = silent() ? 0 : 0.25;
   g.connect(ac().destination);
   return g;
 };
@@ -51,27 +82,34 @@ function tick(at: number) {
   src.start(t);
 }
 
+// WAV has no decoder delay, so short cues start on the first sample; mp3 is accepted too.
+const FORMATS = ['wav', 'mp3'] as const;
 const samples = new Map<string, Promise<AudioBuffer | undefined>>();
+const fetchSample = async (name: string) => {
+  for (const ext of FORMATS) {
+    const r = await fetch(`${import.meta.env.BASE_URL}audio/sfx/${name}.${ext}`).catch(() => undefined);
+    // A static host answers a missing file with its HTML page, so the type has to be checked too.
+    if (r?.ok && r.headers.get('content-type')?.match(/audio|ogg|wav|mpeg/))
+      return ac().decodeAudioData(await r.arrayBuffer());
+  }
+};
 const sample = (name: string) => {
   if (!samples.has(name))
     samples.set(
       name,
-      fetch(`${import.meta.env.BASE_URL}audio/${name}.mp3`)
-        .then((r) => (r.ok && r.headers.get('content-type')?.includes('audio') ? r.arrayBuffer() : Promise.reject()))
-        .then((b) => ac().decodeAudioData(b))
-        .catch(() => undefined),
+      fetchSample(name).catch(() => undefined),
     );
   return samples.get(name)!;
 };
-const play = (buf: AudioBuffer, o: { loop?: boolean; gain?: number } = {}) => {
+/** Fetches and decodes every cue ahead of time, so the first tap plays with no delay. */
+export const preload = () => void Promise.all(Object.keys(sfx).map(sample));
+const play = (buf: AudioBuffer) => {
   const src = ac().createBufferSource();
   const g = ac().createGain();
   src.buffer = buf;
-  src.loop = !!o.loop;
-  g.gain.value = (settings.muted ? 0 : 1) * (o.gain ?? 1);
+  g.gain.value = silent() ? 0 : 1;
   src.connect(g).connect(ac().destination);
   src.start();
-  return { src, g };
 };
 
 // Each cue is wrapped so a blocked AudioContext (no gesture yet) can never break the UI.
@@ -142,20 +180,40 @@ export const sfx = {
   toast: safe('toast', () => tone(740, 0.07, { gain: 0.25 })),
 };
 
-// A quiet looping score. It starts on the first gesture and follows the mute switch.
-let score: ReturnType<typeof play> | undefined;
+export type Cue = keyof typeof sfx;
+
+// The score loops quietly under everything, on the landing page and in the app. It streams through an <audio>
+// element, so a 110-second track costs no decode time and almost no memory. Browsers refuse to start sound before the
+// first click or key, so the first gesture retries.
 export const music = {
   async start() {
-    if (score) return;
     try {
-      const buf = await sample('music');
-      if (buf && !score) score = play(buf, { loop: true, gain: 0.35 });
+      if (!score) {
+        const ogg = new Audio().canPlayType('audio/ogg; codecs=opus') !== '';
+        score = Object.assign(new Audio(`${import.meta.env.BASE_URL}audio/music/music.${ogg ? 'ogg' : 'mp3'}`), {
+          loop: true,
+          volume: MUSIC_GAIN,
+          preload: 'auto',
+        });
+        applyMute();
+      }
+      await score.play();
+      sound.set({ blocked: false });
     } catch {
-      /* audio is decoration */
+      /* blocked until a gesture, or the file is missing: both are fine */
     }
   },
-  mute(muted: boolean) {
-    if (score) score.g.gain.value = muted ? 0 : 0.35;
-  },
 };
-export type Cue = keyof typeof sfx;
+
+/** Called on the first gesture: lets the browser start sound and loads every cue ahead of time. */
+export const unlock = () => {
+  try {
+    void ac()
+      .resume()
+      .then(() => sound.set({ blocked: false }));
+  } catch {
+    /* audio is decoration */
+  }
+  preload();
+  void music.start();
+};

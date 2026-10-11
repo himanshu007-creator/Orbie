@@ -1,5 +1,5 @@
 import { AdaptiveDpr, ContactShadows, PerformanceMonitor } from '@react-three/drei';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useFrame } from '@react-three/fiber';
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
 import { isOn } from '../ui/format.ts';
 import type { LiveDevice } from '../ui/types.ts';
@@ -18,14 +18,21 @@ import { DEVICE_POS, ROOMS, SHOTS, roomOf } from './layout.ts';
 import { PALETTE as P } from './palette.ts';
 import Room from './Room.tsx';
 import { Rig } from './Rig.tsx';
-import { flyToRoom } from './shots.ts';
+import { flyToDevice, flyToRoom } from './shots.ts';
 import Sky from './Sky.tsx';
 import { degrade, flyTo, noteInput, scene, useScene } from './store.ts';
+import { Vector3, type Camera, type Object3D } from 'three';
 
 export interface SceneActions {
   toggle(d: LiveDevice): void;
   why(d: LiveDevice): void;
   timeline(): void;
+}
+
+/** Tells the page the scene is really on screen, so the splash can lift. */
+function FirstFrame() {
+  useFrame(() => void (!scene.get().rendered && scene.set({ rendered: true })));
+  return null;
 }
 
 // The real point light follows the camera into the focused room; every other glow is emissive plus bloom.
@@ -38,13 +45,27 @@ function FocusLight({ devices }: { devices: LiveDevice[] }) {
   return <pointLight position={[x, y + 2, z]} color={P.lamp} intensity={8} distance={8} decay={2} />;
 }
 
+// The controls follow the device on screen but never leave it: they stay clear of the top bar and the dock whatever
+// the camera is doing.
+const PANEL = { halfWidth: 190, halfHeight: 36, top: 76, bottom: 190, side: 16, lift: 64 };
+const keepInView = (anchor: Object3D, camera: Camera, size: { width: number; height: number }): [number, number] => {
+  const v = anchor.getWorldPosition(new Vector3()).project(camera);
+  const x = ((v.x + 1) / 2) * size.width;
+  const y = ((1 - v.y) / 2) * size.height - PANEL.lift;
+  const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(Math.max(lo, hi), n));
+  return [
+    clamp(x, PANEL.halfWidth + PANEL.side, size.width - PANEL.halfWidth - PANEL.side),
+    clamp(y, PANEL.top + PANEL.halfHeight, size.height - PANEL.bottom - PANEL.halfHeight),
+  ];
+};
+
 function Popover({ devices, actions }: { devices: LiveDevice[]; actions: SceneActions }) {
   const id = useScene((s) => s.selected);
   const d = devices.find((x) => x.id === id);
   const at = id ? DEVICE_POS[id] : undefined;
   if (!d || !at) return null;
   return (
-    <Html position={[at[0], at[1] + 2.5, at[2]]} center zIndexRange={[20, 0]}>
+    <Html position={[at[0], at[1] + 0.9, at[2]]} center zIndexRange={[20, 0]} calculatePosition={keepInView}>
       <div className="pop3d" role="group" aria-label={`${d.name} actions`}>
         <b>{d.name}</b>
         <span className="mono">{d.state}</span>
@@ -93,6 +114,7 @@ export default function HouseScene({ devices, ghostIds, calm, actions, bus }: Pr
       onPointerMissed={() => scene.set({ selected: undefined })}
       onCreated={({ gl }) => (overlay.current = gl.domElement.parentElement)}
     >
+      <FirstFrame />
       <PerformanceMonitor onDecline={degrade} />
       <AdaptiveDpr pixelated />
       <Sky />
@@ -116,11 +138,7 @@ export default function HouseScene({ devices, ghostIds, calm, actions, bus }: Pr
         <Device3D
           key={d.id}
           device={d}
-          onSelect={(x) => (
-            noteInput(),
-            scene.set({ selected: x.id }),
-            flyTo(SHOTS.device(DEVICE_POS[x.id] ?? [0, 0, 0]), calm)
-          )}
+          onSelect={(x) => (noteInput(), scene.set({ selected: x.id }), flyToDevice(x.id, x.room, calm))}
         />
       ))}
       <Popover devices={devices} actions={actions} />

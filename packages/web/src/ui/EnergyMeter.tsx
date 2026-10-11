@@ -14,6 +14,7 @@ export function EnergyMeter() {
       title={`Spirit energy: about ${Math.max(0, remaining)} of ${limit} AI tokens left this minute. Typed commands that match a rule cost nothing.`}
     >
       <Zap size={14} aria-hidden />
+      <small>AI energy</small>
       <span
         className="rank-bar"
         role="progressbar"
@@ -24,6 +25,7 @@ export function EnergyMeter() {
       >
         <span style={{ transform: `scaleX(${share})` }} />
       </span>
+      <small className="mono">{Math.round(share * 100)}%</small>
     </div>
   );
 }

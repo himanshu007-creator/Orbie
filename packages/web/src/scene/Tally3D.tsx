@@ -6,7 +6,7 @@ import { DEVICE_POS } from './layout.ts';
 import { PALETTE as P } from './palette.ts';
 import { scene, useScene } from './store.ts';
 
-/** Where Tally is right now, shared so the arcs can start from her. */
+/** Where Orbie is right now, shared so the arcs can start from her. */
 export const tallyPos = new Vector3(-0.5, 3.4, 1);
 
 const PROFILE = [
@@ -19,7 +19,7 @@ const PROFILE = [
   [0, 1.46],
 ].map(([x, y]) => new Vector2(x, y));
 
-/** Ghost body: a lathe with a hem that ripples. Both Tally and the poltergeists use it. */
+/** Ghost body: a lathe with a hem that ripples. Both Orbie and the poltergeists use it. */
 export function ghostGeometry() {
   return new LatheGeometry(PROFILE, 28);
 }

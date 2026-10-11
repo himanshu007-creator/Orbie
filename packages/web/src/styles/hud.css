@@ -380,3 +380,9 @@ html[data-calm='true'] .drawer {
     bottom: 96px;
   }
 }
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

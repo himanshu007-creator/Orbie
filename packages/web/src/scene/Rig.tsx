@@ -4,13 +4,12 @@ import { useEffect, useRef, type ElementRef } from 'react';
 import { MathUtils } from 'three';
 import { sfx } from '../ui/sfx.ts';
 import { ROOMS } from './layout.ts';
-import { flyToOverview, flyToRoom } from './shots.ts';
+import { flyToOverview, flyToRoom, stepRoom } from './shots.ts';
 import { noteInput, scene, useScene } from './store.ts';
 
 const OVERVIEW_AZIMUTH = Math.atan2(11, 14.5);
 /** Distance from the target beyond which the whole house is in view and room pills are useful. */
 const PILL_DISTANCE = 9;
-const ROOM_KEYS = ROOMS.map((r) => r.id);
 
 // CameraControls does the smoothing; this component only decides where it should look, and lets the user win.
 export function Rig({ calm }: { calm: boolean }) {
@@ -47,8 +46,14 @@ export function Rig({ calm }: { calm: boolean }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) return;
       const n = Number(e.key);
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      // The landing page has its own arrow keys (up and down move between sections); rooms are for the app.
+      const inApp = location.hash !== '' && location.hash !== '#/';
       if (e.key === '0') flyToOverview(calm);
-      else if (n >= 1 && n <= ROOM_KEYS.length) flyToRoom(ROOM_KEYS[n - 1]!, calm);
+      else if (n >= 1 && n <= ROOMS.length) flyToRoom(ROOMS[n - 1]!.id, calm);
+      else if (inApp && e.key === 'ArrowRight') stepRoom(1, calm);
+      else if (inApp && e.key === 'ArrowLeft') stepRoom(-1, calm);
+      else if (e.key === 'Escape') scene.set({ selected: undefined });
       else return;
       noteInput();
     };
@@ -73,7 +78,8 @@ export function Rig({ calm }: { calm: boolean }) {
       dt,
     );
     const base = focal.current;
-    const far = c.distance >= PILL_DISTANCE;
+    // Pills are for the whole-house view only: any room shot hides them, however far the camera stands back.
+    const far = c.distance >= PILL_DISTANCE && !scene.get().focusRoom;
     if (far !== scene.get().overview) scene.set({ overview: far });
     if (calm) return void c.setFocalOffset(base, 0, 0, false);
     const shaking = performance.now() - (scene.get().shakeAt ?? -1e9) < 400;

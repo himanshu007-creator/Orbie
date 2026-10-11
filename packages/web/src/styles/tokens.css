@@ -53,3 +53,7 @@ input {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+:root {
+  --pumpkin: #ff8a2b;
+}

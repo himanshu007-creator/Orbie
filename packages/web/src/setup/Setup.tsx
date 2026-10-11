@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Download, Plus, Shield, Trash2, Upload, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Download, Plug, Plus, Shield, Trash2, Upload, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import type { HomeDraft } from '@receipts/core';
 import { applyConfig } from '../scene/layout.ts';
@@ -8,6 +8,8 @@ import type { App } from '../state/app.ts';
 import { useStore } from '../state/store.ts';
 import { sfx } from '../ui/sfx.ts';
 import { go } from '../shell/route.ts';
+import { Select, type Option } from '../ui/Select.tsx';
+import { Connect } from './Connect.tsx';
 import {
   MAX_DEVICES,
   MAX_ROOMS,
@@ -27,12 +29,17 @@ import {
 } from './draft.ts';
 import { TEMPLATES } from '@receipts/core';
 
-type Step = 'start' | 'rooms' | 'devices' | 'review';
-const STEPS: { id: Step; label: string }[] = [
+type Step = 'start' | 'connect' | 'rooms' | 'devices' | 'review';
+const STEPS: { id: Exclude<Step, 'connect'>; label: string }[] = [
   { id: 'start', label: 'Start' },
   { id: 'rooms', label: 'Rooms' },
   { id: 'devices', label: 'Devices' },
   { id: 'review', label: 'Review' },
+];
+
+const FLOORS: Option<0 | -1>[] = [
+  { value: 0, label: 'Upstairs' },
+  { value: -1, label: 'Basement' },
 ];
 
 const download = (home: HomeDraft) => {
@@ -44,14 +51,14 @@ const download = (home: HomeDraft) => {
   URL.revokeObjectURL(a.href);
 };
 
-/** A new device drops in with a bounce and a soft sound, and Tally claps. */
+/** A new device drops in with a bounce and a soft sound, and Orbie claps. */
 const celebrate = (id: string) => {
   scene.set((s) => ({ born: { ...s.born, [id]: performance.now() }, mascot: 'happy' }));
   sfx.pop();
   setTimeout(() => scene.set({ mascot: 'idle' }), 1500);
 };
 
-function Start({ onPick }: { onPick(home: HomeDraft): void }) {
+function Start({ onPick, onConnect }: { onPick(home: HomeDraft): void; onConnect(): void }) {
   const [error, setError] = useState('');
   const file = useRef<HTMLInputElement>(null);
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -75,6 +82,12 @@ function Start({ onPick }: { onPick(home: HomeDraft): void }) {
             </small>
           </button>
         ))}
+        <button type="button" className="choice" onClick={onConnect}>
+          <b>
+            <Plug size={14} aria-hidden /> Connect Home Assistant
+          </b>
+          <small>Import the devices you already have</small>
+        </button>
         <button type="button" className="choice" onClick={() => file.current?.click()}>
           <b>
             <Upload size={14} aria-hidden /> Import home.json
@@ -113,14 +126,12 @@ function Rooms({ home, set }: { home: HomeDraft; set(h: HomeDraft): void }) {
               maxLength={24}
               onChange={(e) => set(renameRoom(home, r.id, e.target.value))}
             />
-            <select
-              aria-label={`Floor of ${r.name}`}
+            <Select
+              label={`Floor of ${r.name}`}
               value={r.level}
-              onChange={(e) => set(setLevel(home, r.id, Number(e.target.value) as 0 | -1))}
-            >
-              <option value={0}>Upstairs</option>
-              <option value={-1}>Basement</option>
-            </select>
+              options={FLOORS}
+              onChange={(level) => set(setLevel(home, r.id, level))}
+            />
             <button
               type="button"
               className="soft icon"
@@ -181,16 +192,15 @@ function Devices({ home, set }: { home: HomeDraft; set(h: HomeDraft): void }) {
   return (
     <>
       <h2>Devices</h2>
-      <label className="field">
-        Room
-        <select value={current} onChange={(e) => setRoom(e.target.value)}>
-          {home.rooms.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="field">
+        <span>Room</span>
+        <Select<string>
+          label="Room"
+          value={current}
+          options={home.rooms.map((r) => ({ value: r.id, label: r.name }))}
+          onChange={setRoom}
+        />
+      </div>
       <div className="chips-row" role="group" aria-label="One-tap presets">
         {PRESETS.map((p) => (
           <button
@@ -356,7 +366,7 @@ export function Setup({ app }: { app: App }) {
 
   if (!home) return null;
   const set = (h: HomeDraft) => draft.set({ home: h });
-  const at = STEPS.findIndex((s) => s.id === step);
+  const at = STEPS.findIndex((s) => s.id === (step === 'connect' ? 'start' : step));
   const next = STEPS[at + 1];
   const back = STEPS[at - 1];
 
@@ -377,9 +387,20 @@ export function Setup({ app }: { app: App }) {
       <div className="step" key={step}>
         {step === 'start' && (
           <Start
+            onConnect={() => setStep('connect')}
             onPick={(h) => {
               set(h);
               setStep('rooms');
+            }}
+          />
+        )}
+        {step === 'connect' && (
+          <Connect
+            app={app}
+            onBack={() => setStep('start')}
+            onDone={(h) => {
+              set(h);
+              setStep('review');
             }}
           />
         )}
@@ -399,7 +420,7 @@ export function Setup({ app }: { app: App }) {
           />
         )}
       </div>
-      {step !== 'start' && (
+      {step !== 'start' && step !== 'connect' && (
         <footer>
           {back && (
             <button type="button" className="soft" onClick={() => setStep(back.id)}>

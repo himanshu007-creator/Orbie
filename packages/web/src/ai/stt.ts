@@ -1,7 +1,7 @@
 import type { ListenerCallbacks } from '../ui/voice.ts';
 
 export interface RecorderCallbacks extends ListenerCallbacks {
-  /** 0 to 1 loudness, about 60 times a second, for the waveform ring and Tally's eyes. */
+  /** 0 to 1 loudness, about 60 times a second, for the waveform ring and Orbie's eyes. */
   level(n: number): void;
 }
 

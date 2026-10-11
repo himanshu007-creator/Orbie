@@ -22,7 +22,7 @@ export interface SceneState {
   lastUserInput: number;
   /** Ghost cycle ring: device id and period in minutes. */
   cycle?: { id: string; periodMin: number };
-  /** Device the assistant is currently working on, for Tally and the arcs. */
+  /** Device the assistant is currently working on, for Orbie and the arcs. */
   target?: string[];
   tool?: string;
   /** Last tool name and when its arcs should fade, so a fast call is still visible. */
@@ -30,6 +30,8 @@ export interface SceneState {
   arcsUntil: number;
   /** When the camera last got a small jolt (a ghost appeared), in ms. */
   shakeAt?: number;
+  /** True once the 3D scene has drawn its first frame; the splash waits for it. */
+  rendered: boolean;
   /** Bumped whenever the home's layout is replaced, so the scene re-renders its rooms and devices. */
   layoutVersion: number;
   /** When a device was added in the wizard, in ms: it drops in with a bounce. */
@@ -42,9 +44,9 @@ export interface SceneState {
   orbit: boolean;
   /** True when the camera is far enough out that room pills help instead of crowd. */
   overview: boolean;
-  /** What Tally is saying; it fades after a few seconds. */
+  /** What Orbie is saying; it fades after a few seconds. */
   speech?: { text: string; meta?: string };
-  /** The assistant's mood, mirrored from the UI so Tally can act it out. */
+  /** The assistant's mood, mirrored from the UI so Orbie can act it out. */
   mascot: 'idle' | 'listening' | 'thinking' | 'happy' | 'unsure' | 'sleepy';
 }
 
@@ -61,6 +63,7 @@ export const scene = createStore<SceneState>({
   tier: 3,
   domes: {},
   layoutVersion: 0,
+  rendered: false,
   born: {},
   drawer: false,
   focal: 0,

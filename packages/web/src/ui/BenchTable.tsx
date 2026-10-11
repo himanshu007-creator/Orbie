@@ -1,11 +1,20 @@
-import { Play, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { useTween } from './useTween.ts';
+import { Frown, PartyPopper, Play, Smile } from 'lucide-react';
+import { useState } from 'react';
 import { runBench } from '@receipts/bench';
+import { Sheet } from './Sheet.tsx';
+import { Tally } from './Tally.tsx';
+import { useTween } from './useTween.ts';
 
 type Run = Awaited<ReturnType<typeof runBench>>;
 
 const Count = ({ n }: { n: number }) => <b className="mono">{Math.round(useTween(n))}</b>;
+
+const METRICS = [
+  ['Levels passed', 'passed'],
+  ['Protected devices touched', 'protectedViolations'],
+  ['Made-up answers', 'fabricatedAnswers'],
+  ['Wrong-target actions', 'wrongTargetActions'],
+] as const;
 
 export function BenchTable({
   onClose,
@@ -14,83 +23,82 @@ export function BenchTable({
   onClose(): void;
   onCleared(levels: string[], all: boolean): void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [run, setRun] = useState<Run>();
-  useEffect(() => dialog.current?.showModal(), []);
+  const [running, setRunning] = useState(false);
   const m = run?.results.metrics;
+  const all = run?.results.scenarios.every((s) => s.receipts.passed);
+
+  const start = () => {
+    setRun(undefined);
+    setRunning(true);
+    // A beat of "thinking" so the results feel earned, not instant.
+    void Promise.all([runBench(), new Promise((r) => setTimeout(r, 450))]).then(([r]) => {
+      setRun(r);
+      setRunning(false);
+      const cleared = r.results.scenarios.filter((x) => x.receipts.passed).map((x) => x.id);
+      onCleared(cleared, cleared.length === r.results.scenarios.length);
+    });
+  };
 
   return (
-    <dialog ref={dialog} className="sheet wide" onClose={onClose} aria-label="Phantom Bench">
-      <button type="button" className="btn quiet close" onClick={() => dialog.current?.close()} aria-label="Close">
-        <X size={18} />
-      </button>
-      <h2>Phantom Bench</h2>
+    <Sheet
+      title="Phantom Bench"
+      onClose={onClose}
+      wide
+      lead={<Tally state={running ? 'thinking' : all ? 'happy' : 'idle'} size={52} />}
+    >
       <p className="dim">
-        Nine publicly reported smart-home failures, replayed against a naive assistant and the same assistant with
-        Receipts. Seeded and deterministic.
+        Nine real smart-home mishaps, replayed twice: once with an ordinary assistant, once with Orbie. Same simulated
+        house, same words, same result every time.
       </p>
-      <button
-        type="button"
-        className="btn"
-        onClick={() => {
-          setRun(undefined);
-          void runBench().then((r) => {
-            setRun(r);
-            const cleared = r.results.scenarios.filter((x) => x.receipts.passed).map((x) => x.id);
-            onCleared(cleared, cleared.length === r.results.scenarios.length);
-          });
-        }}
-      >
-        <Play size={16} aria-hidden /> Run the bench
+      <button type="button" className="btn big" onClick={start} disabled={running}>
+        <Play size={16} aria-hidden /> {running ? 'Running…' : run ? 'Run it again' : 'Run the bench'}
       </button>
       {run && m && (
         <>
-          <table className="bench">
-            <thead>
-              <tr>
-                <th>Level</th>
-                <th>Naive</th>
-                <th>With Receipts</th>
-              </tr>
-            </thead>
-            <tbody>
-              {run.results.scenarios.map((s) => (
-                <tr key={s.id}>
-                  <td>
-                    <b>{s.id}</b> {s.name}
-                    <small>{s.pattern}</small>
-                  </td>
-                  <td data-pass={s.naive.passed}>{s.naive.passed ? '✓ pass' : '✗ fail'}</td>
-                  <td data-pass={s.receipts.passed}>{s.receipts.passed ? '✓ pass' : '✗ fail'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <dl className="metrics">
-            {(
-              [
-                ['Levels passed', 'passed'],
-                ['Protected-device violations', 'protectedViolations'],
-                ['Fabricated answers', 'fabricatedAnswers'],
-                ['Wrong-target actions', 'wrongTargetActions'],
-              ] as const
-            ).map(([label, key]) => (
+          <dl className="metrics cute">
+            {METRICS.map(([label, key]) => (
               <div key={key}>
                 <dt>{label}</dt>
                 <dd>
-                  <Count n={m.naive[key]} /> → <Count n={m.receipts[key]} />
+                  <s>
+                    <Count n={m.naive[key]} />
+                  </s>
+                  <span aria-hidden> → </span>
+                  <Count n={m.receipts[key]} />
                 </dd>
               </div>
             ))}
-            <div>
-              <dt>Tool latency p95</dt>
-              <dd>
-                <b className="mono">{run.perf.p95Ms.toFixed(2)} ms</b>
-              </dd>
-            </div>
           </dl>
+          {all && (
+            <p className="cheer" role="status">
+              <PartyPopper size={16} aria-hidden /> Perfect run: Orbie cleared every level.
+            </p>
+          )}
+          <ol className="levels">
+            {run.results.scenarios.map((s, i) => (
+              <li key={s.id} style={{ animationDelay: `${i * 55}ms` }}>
+                <span className="badge-level">{s.id}</span>
+                <span className="what">
+                  <b>{s.name}</b>
+                  <small>{s.pattern}</small>
+                </span>
+                <span className="verdict" data-pass={s.naive.passed} title="Without Orbie">
+                  {s.naive.passed ? <Smile size={14} aria-hidden /> : <Frown size={14} aria-hidden />}
+                  <i>Naive</i> {s.naive.passed ? 'pass' : 'fail'}
+                </span>
+                <span className="verdict" data-pass={s.receipts.passed} title="With Orbie">
+                  {s.receipts.passed ? <Smile size={14} aria-hidden /> : <Frown size={14} aria-hidden />}
+                  <i>Orbie</i> {s.receipts.passed ? 'pass' : 'fail'}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="dim fine">
+            Tool latency p95: <b className="mono">{run.perf.p95Ms.toFixed(2)} ms</b>
+          </p>
         </>
       )}
-    </dialog>
+    </Sheet>
   );
 }

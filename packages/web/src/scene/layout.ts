@@ -40,13 +40,24 @@ export const overviewDistance = () => {
 };
 
 export const SHOTS = {
-  overview: (): ShotSpec => {
+  // `wide` stands further back, so the landing page can keep the whole house clear of its text.
+  overview: (wide = false): ShotSpec => {
     if (!ROOMS.length) return { pos: [11.5, 12.5, 14.5], target: [0.5, -0.8, 0] };
     const { cx, cz, extent } = bounds();
-    const k = Math.max(1, extent / REFERENCE_EXTENT);
+    // Small homes come closer so the house fills the screen; big ones pull back to fit.
+    const k = Math.max(0.6, extent / REFERENCE_EXTENT) * (wide ? 1.45 : 1);
     const target: Vec3 = [cx, -0.8, cz];
     return { pos: add(target, [OVERVIEW_OFFSET[0] * k, OVERVIEW_OFFSET[1] * k, OVERVIEW_OFFSET[2] * k]), target };
   },
-  room: (c: Vec3): ShotSpec => ({ pos: add(c, [4.5, 5, 5.5]), target: c }),
-  device: (p: Vec3): ShotSpec => ({ pos: add(p, [2.2, 2.0, 2.6]), target: add(p, [0, 0.6, 0]) }),
+  // `wide` pulls back so the neighbouring rooms stay in frame; the landing page uses it behind its text.
+  room: (c: Vec3, wide = false): ShotSpec => {
+    const k = wide ? 1.9 : 1;
+    return { pos: add(c, [4.5 * k, 5 * k, 5.5 * k]), target: c };
+  },
+  // Rooms are open at the front and walled on the other three sides, so the camera always stands in front of the
+  // device, leaning toward the room's middle: a wall can never sit between the lens and what was clicked.
+  device: (p: Vec3, room?: Vec3): ShotSpec => {
+    const lean = room ? Math.max(-1.2, Math.min(1.2, (room[0] - p[0]) * 0.5)) : 0;
+    return { pos: add(p, [lean, 3.0, 3.8]), target: add(p, [0, 0.3, 0]) };
+  },
 };
