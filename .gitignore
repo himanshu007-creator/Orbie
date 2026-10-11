@@ -5,3 +5,4 @@ data
 packages/bench/out
 *.tsbuildinfo
 dist-local
+.claude
