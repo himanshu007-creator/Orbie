@@ -9,6 +9,8 @@ export interface Reply {
   awaiting?: ToolOut<'home_plan'>;
   /** True when no rule recognised the words, so a smarter brain may take over. */
   unmatched?: boolean;
+  /** Which brain answered: a rule (instant, zero tokens) or the language model. */
+  via?: 'rules' | 'ai';
 }
 export interface Brain {
   say(utterance: string, room?: string): Promise<Reply>;
