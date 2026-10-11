@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-export type MascotState = 'idle' | 'listening' | 'thinking' | 'happy' | 'unsure';
+export type MascotState = 'idle' | 'listening' | 'thinking' | 'happy' | 'unsure' | 'sleepy';
 
 export function Tally({ state, size = 120 }: { state: MascotState; size?: number }) {
   const ref = useRef<SVGSVGElement>(null);
@@ -71,6 +71,11 @@ export function Tally({ state, size = 120 }: { state: MascotState; size?: number
       {state === 'unsure' && (
         <text x="92" y="14" fontSize="26" fontWeight="700" fill="#C9B4FF" aria-hidden>
           ?
+        </text>
+      )}
+      {state === 'sleepy' && (
+        <text x="88" y="18" fontSize="20" fontWeight="700" fill="#C9B4FF" aria-hidden>
+          z<tspan fontSize="14">z</tspan>
         </text>
       )}
       {state === 'happy' && (

@@ -1,0 +1,28 @@
+import { Zap } from 'lucide-react';
+import { TOKENS_PER_MINUTE, energy } from '../ai/energy.ts';
+import { useStore } from '../state/store.ts';
+
+// Spirit energy is the free tier's tokens per minute, made visible. Low energy means rules-only until it refills.
+export function EnergyMeter() {
+  const remaining = useStore(energy, (s) => s.remaining);
+  const share = Math.max(0, Math.min(1, remaining / TOKENS_PER_MINUTE));
+  return (
+    <div
+      className="energy"
+      data-low={share < 0.15}
+      title={`Spirit energy: about ${Math.max(0, remaining)} of ${TOKENS_PER_MINUTE} AI tokens left this minute. Typed commands that match a rule cost nothing.`}
+    >
+      <Zap size={14} aria-hidden />
+      <span
+        className="rank-bar"
+        role="progressbar"
+        aria-label="Spirit energy"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(share * 100)}
+      >
+        <span style={{ transform: `scaleX(${share})` }} />
+      </span>
+    </div>
+  );
+}

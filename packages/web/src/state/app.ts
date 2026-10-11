@@ -9,6 +9,7 @@ import { settings, sfx } from '../ui/sfx.ts';
 import type { MascotState } from '../ui/Tally.tsx';
 import { speak } from '../ui/voice.ts';
 import { hasWebGL2 } from '../scene/store.ts';
+import type { GhostPlot } from '../ai/ghostPlot.ts';
 import { createStore } from './store.ts';
 
 export const SPEAKER_ROOM = 'bedroom';
@@ -31,6 +32,8 @@ export interface AppState {
   view: '3d' | '2d';
   sharing?: Receipt;
   lastCommand?: string;
+  /** The story of the current haunting, shown in Tally's speech bubble. */
+  story?: Pick<GhostPlot, 'title' | 'story'>;
   /** Text a case hint put in the input box; `n` makes repeats of the same text count as new. */
   draft?: { text: string; n: number };
 }
@@ -157,7 +160,7 @@ export function createApp(session: Session, bus: Bus) {
     send: (text: string, spoken: boolean) =>
       guard(async () => {
         sfx.tap();
-        store.set({ said: text });
+        store.set({ said: text, story: undefined });
         if (/\bshare\b/i.test(text)) {
           const r = store.get().tape.findLast((x) => x.kind !== 'observed') ?? store.get().tape.at(-1);
           store.set({
@@ -176,9 +179,16 @@ export function createApp(session: Session, bus: Bus) {
     cancel: () => store.set({ reply: session.brain.cancel(), mascot: 'idle' }),
     chaos: (name: ChaosName) =>
       guard(async () => {
-        await session.admin.chaos(name);
+        if (name === 'hourly_phantom') {
+          // With a model behind the server the haunting is a plot; without one it is the preset, same code path.
+          // zod and the plot schema load only when someone summons a ghost, keeping first load small.
+          const { plotGhost, toPlot } = await import('../ai/ghostPlot.ts');
+          const plot = await plotGhost(session.llm);
+          await session.admin.ghost(toPlot(plot));
+          store.set({ story: { title: plot.title, story: plot.story } });
+          publish('summoned');
+        } else await session.admin.chaos(name);
         await refresh();
-        if (name === 'hourly_phantom') publish('summoned');
       }),
     fill: (text: string) => store.set((s) => ({ draft: { text, n: (s.draft?.n ?? 0) + 1 } })),
     toggleMuted: () => (store.set((s) => ({ muted: !s.muted })), syncSound()),

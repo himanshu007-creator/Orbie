@@ -1,5 +1,6 @@
 import { Mic, SendHorizontal } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { createRecorder } from '../ai/stt.ts';
 import { ERRORS, createListener } from './voice.ts';
 
 export interface Chip {
@@ -14,12 +15,15 @@ export function Dock({
   chips,
   busy,
   draft,
+  serverStt,
   onSend,
   onListening,
 }: {
   chips: Chip[];
   busy: boolean;
   draft?: { text: string; n: number };
+  /** True when the server has a Groq key, so speech goes to Whisper instead of the browser's own recogniser. */
+  serverStt: boolean;
   onSend(text: string, spoken: boolean): void;
   onListening(on: boolean): void;
 }) {
@@ -29,7 +33,8 @@ export function Dock({
   const [counting, setCounting] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const timer = useRef(0);
-  const listener = useRef<ReturnType<typeof createListener>>(undefined);
+  const listener = useRef<ReturnType<typeof createListener | typeof createRecorder>>(undefined);
+  const mic = useRef<HTMLButtonElement>(null);
 
   // A case hint drops its words into the box with one tap; the user decides when to send.
   useEffect(() => {
@@ -47,16 +52,23 @@ export function Dock({
   };
 
   const talk = (on: boolean) => {
-    listener.current ??= createListener({
+    const callbacks = {
       interim: setText,
-      final: (t) => {
+      final: (t: string) => {
         setText(t);
         setCounting(true);
         timer.current = window.setTimeout(() => send(t, true), AUTO_SEND_MS);
       },
-      error: (e) => setNote(ERRORS[e] ?? `Voice error: ${e}`),
-      state: (s) => (setListening(s === 'listening'), onListening(s === 'listening')),
-    });
+      error: (e: string) => setNote(ERRORS[e] ?? `Voice error: ${e}`),
+      state: (s: 'idle' | 'listening') => {
+        setListening(s === 'listening');
+        onListening(s === 'listening');
+      },
+    };
+    // Waveform ring: the recorder writes loudness into a CSS variable, so there is no React re-render per frame.
+    listener.current ??= serverStt
+      ? createRecorder({ ...callbacks, level: (n) => mic.current?.style.setProperty('--level', String(n)) })
+      : createListener(callbacks);
     setNote('');
     if (on) listener.current.start();
     else listener.current.stop();
@@ -100,6 +112,7 @@ export function Dock({
       </div>
       <div className="dock-row">
         <button
+          ref={mic}
           type="button"
           className="mic"
           aria-pressed={listening}

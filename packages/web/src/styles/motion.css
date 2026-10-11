@@ -173,6 +173,10 @@
   animation: none;
   transform: rotate(-8deg);
 }
+.tally[data-state='sleepy'] .eyes {
+  transform: scaleY(0.3);
+  animation: none;
+}
 .tally[data-state='listening'] .eyes {
   transform: scaleY(1.25);
   animation: none;

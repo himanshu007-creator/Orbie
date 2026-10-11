@@ -940,3 +940,35 @@ html[data-calm='true'] .app[data-view='3d'] .meter {
     display: none;
   }
 }
+
+.energy {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--amber);
+}
+.energy[data-low='true'] {
+  color: var(--rose);
+}
+.energy .rank-bar > span {
+  background: currentColor;
+}
+.story {
+  color: var(--violet-soft);
+  font-size: 0.9rem;
+}
+
+.mic {
+  position: relative;
+  --level: 0;
+}
+.mic[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 16px;
+  border: 2px solid var(--violet);
+  transform: scale(calc(1 + var(--level) * 0.35));
+  opacity: calc(0.4 + var(--level) * 0.6);
+  pointer-events: none;
+}

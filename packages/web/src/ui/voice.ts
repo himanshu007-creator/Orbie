@@ -49,5 +49,6 @@ export const speak = (text: string) => {
 export const ERRORS: Record<string, string> = {
   'not-allowed': 'Mic is blocked. Type instead, or allow it in the address bar.',
   'no-speech': "Didn't catch that, try again.",
+  'stt-failed': 'The speech service did not answer. Type instead, or try again.',
   unsupported: 'This browser has no speech recognition (Firefox). Typing works everywhere.',
 };

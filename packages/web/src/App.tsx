@@ -5,8 +5,11 @@ import type { Session } from './client/session.ts';
 import type { Bus } from './game/events.ts';
 import { createApp, SPEAKER_ROOM, type AppState } from './state/app.ts';
 import { useStore } from './state/store.ts';
+import { isLow } from './ai/energy.ts';
+import { energy } from './ai/energy.ts';
 import { CaseCard } from './ui/CaseCard.tsx';
 import { Chaos } from './ui/Chaos.tsx';
+import { EnergyMeter } from './ui/EnergyMeter.tsx';
 import { ConfirmCard } from './ui/Confirm.tsx';
 import { Credits, Shortcuts } from './ui/Dialogs.tsx';
 import { Dock } from './ui/Dock.tsx';
@@ -46,6 +49,8 @@ export function App({ session, bus }: { session: Session; bus: Bus }) {
   const sharing = use((x) => x.sharing);
   const draft = use((x) => x.draft);
   const view = use((x) => x.view);
+  const story = use((x) => x.story);
+  const sleepy = useStore(energy, () => isLow()) && !!session.llm;
   const xp = useStore(app.game, (g) => g.xp);
   const cases = useStore(app.game, (g) => g.cases);
   const stamps = useStore(app.game, (g) => g.stamps);
@@ -131,7 +136,7 @@ export function App({ session, bus }: { session: Session; bus: Bus }) {
       )}
       <header className="top">
         <button type="button" className="tally-btn" onClick={() => setDialog('credits')} aria-label="About Tally">
-          <Tally state={listening ? 'listening' : mascot} size={56} />
+          <Tally state={listening ? 'listening' : sleepy ? 'sleepy' : mascot} size={56} />
           <Info size={14} aria-hidden />
         </button>
         <h1>
@@ -142,6 +147,7 @@ export function App({ session, bus }: { session: Session; bus: Bus }) {
         </span>
         <span className="badge dim">{session.local ? 'Browser-only toy' : 'MCP · Streamable HTTP'}</span>
         <RankBar xp={xp} />
+        {session.llm && <EnergyMeter />}
         <span className="spacer" />
         {session.naive && (
           <button type="button" className="btn quiet" aria-pressed={!naive} onClick={app.toggleNaive}>
@@ -191,7 +197,17 @@ export function App({ session, bus }: { session: Session; bus: Bus }) {
                 {reply?.text ?? 'Hi, I am Tally. I keep a receipt for everything your assistant does.'}
               </p>
             )}
-            {tools && <p className="tools mono">via MCP: {tools}</p>}
+            {story && (
+              <p className="story">
+                <b>{story.title}.</b> {story.story}
+              </p>
+            )}
+            {tools && (
+              <p className="tools mono">
+                {reply?.via === 'ai' ? '✨ AI' : reply?.via === 'rules' && session.llm ? '⚡ instant' : null} via MCP:{' '}
+                {tools}
+              </p>
+            )}
           </div>
           {view === '2d' && (
             <Suspense fallback={<div className="skeleton plan-skel" />}>
@@ -209,7 +225,7 @@ export function App({ session, bus }: { session: Session; bus: Bus }) {
               />
             </Suspense>
           )}
-          <Chaos onRun={app.chaos} busy={busy} />
+          <Chaos onRun={app.chaos} busy={busy} ai={!!session.llm} />
         </section>
 
         <section className="right" aria-label="Receipts">
@@ -245,7 +261,14 @@ export function App({ session, bus }: { session: Session; bus: Bus }) {
       </main>
 
       {awaiting?.needs_confirmation && <ConfirmCard plan={awaiting} onConfirm={app.confirm} onCancel={app.cancel} />}
-      <Dock chips={chips} busy={busy} draft={draft} onSend={app.send} onListening={setListening} />
+      <Dock
+        chips={chips}
+        busy={busy}
+        draft={draft}
+        serverStt={!!session.llm}
+        onSend={app.send}
+        onListening={setListening}
+      />
       <footer className="foot">
         <a href="https://kiro.dev" target="_blank" rel="noreferrer">
           Built with Kiro · spec-driven
