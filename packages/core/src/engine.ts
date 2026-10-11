@@ -114,7 +114,7 @@ export class Engine {
     };
   }
 
-  async act(planId: string, token?: string) {
+  async act(planId: string, token?: string): Promise<{ receipt: Receipt; collapsed: boolean }> {
     const p = this.plans.get(planId);
     if (!p || p.used) throw new Error('Unknown or already used plan; call home_plan again');
     if (p.expires < this.now()) throw new Error('Plan expired; call home_plan again');
@@ -129,25 +129,30 @@ export class Engine {
       excluded: p.excluded,
     };
     if (p.verdict === 'block')
-      return this.ledger.append({
-        ...base,
-        kind: 'refusal',
-        changes: [],
-        evidence: 'A',
-        ref: p.hits.map((h) => h.why).join('; '),
-      });
-    if (p.verdict === 'collapse') return this.ledger.items.findLast((r) => r.kind === 'action')!;
+      return {
+        collapsed: false,
+        receipt: await this.ledger.append({
+          ...base,
+          kind: 'refusal',
+          changes: [],
+          evidence: 'A',
+          ref: p.hits.map((h) => h.why).join('; '),
+        }),
+      };
+    if (p.verdict === 'collapse')
+      return { collapsed: true, receipt: this.ledger.items.findLast((r) => r.kind === 'action')! };
     const changes = p.changes.map((c) => ({
       id: c.device.id,
       from: this.home.state.get(c.device.id)!,
       to: this.home.set(c.device.id, c.to, { actor: 'voice_agent', ref: AGENT }),
     }));
-    return this.ledger.append({
+    const receipt = await this.ledger.append({
       ...base,
       kind: 'action',
       changes,
       evidence: changes.every((c, i) => c.to === p.changes[i]!.to) ? 'A' : 'C',
     });
+    return { receipt, collapsed: false };
   }
 
   async undo(receiptId?: string) {

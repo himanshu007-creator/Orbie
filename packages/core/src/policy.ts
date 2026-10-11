@@ -1,4 +1,4 @@
-import type { Device, Hit, Power, Receipt } from './schemas.ts';
+import type { Device, Hit, Power, Receipt, Verdict } from './schemas.ts';
 
 export type Draft2 = { device: Device; to: Power }[];
 
@@ -39,5 +39,5 @@ const RULES: {
 export const evaluate = (p: Draft2, h: Receipt[], now: number): Hit[] =>
   RULES.filter((r) => r.test(p, h, now)).map(({ id, verdict, why }) => ({ id, verdict, why }));
 
-export const verdictOf = (hits: Hit[]) =>
+export const verdictOf = (hits: Hit[]): Verdict =>
   (['block', 'confirm', 'collapse'] as const).find((v) => hits.some((h) => h.verdict === v)) ?? 'allow';

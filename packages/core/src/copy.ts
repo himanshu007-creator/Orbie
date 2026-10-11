@@ -39,6 +39,9 @@ export const copy = (tone: Tone) => {
     undoConflict: (names: string[]) =>
       `I left everything as is: ${list(names)} changed since, so undoing would overwrite newer changes.`,
     nothingToUndo: () => 'There is no action to undo.',
+    found: (names: string[]) => (names.length ? `I can see ${list(names)}.` : 'No device matches that.'),
+    timeline: (count: number, chainOk: boolean) =>
+      `${count} receipt${count === 1 ? '' : 's'} in that window. ${chainOk ? 'The chain checks out.' : 'The chain is broken.'}`,
     ghosts: (found: { name: string; count: number; periodMin?: number }[]) =>
       found.length
         ? `${r ? 'Ghost Hunt:' : 'Found unexplained changes:'} ${list(

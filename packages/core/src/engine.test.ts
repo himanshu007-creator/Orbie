@@ -16,7 +16,7 @@ describe('engine plan and act', () => {
       { room: 'bedroom', utterance: 'bedroom lights off' },
     );
     expect(e.ledger.items).toHaveLength(0);
-    const r = await e.act(p.plan_id);
+    const { receipt: r } = await e.act(p.plan_id);
     expect(e.ledger.items).toHaveLength(1);
     expect(r).toMatchObject({ kind: 'action', evidence: 'A', utterance: 'bedroom lights off' });
     expect(e.home.state.get('light.br_ceiling')).toBe('off');
@@ -28,7 +28,7 @@ describe('engine plan and act', () => {
     expect(p.verdict).toBe('confirm');
     await expect(e.act(p.plan_id)).rejects.toThrow('Confirmation required');
     await expect(e.act(p.plan_id, 'forged')).rejects.toThrow('Confirmation required');
-    expect(await e.act(p.plan_id, p.confirm_token)).toMatchObject({ kind: 'action' });
+    expect((await e.act(p.plan_id, p.confirm_token)).receipt).toMatchObject({ kind: 'action' });
     expect(e.home.state.get('plug.bs_freezer')).toBe('on');
   });
 
@@ -53,7 +53,7 @@ describe('engine plan and act', () => {
     const e = await mk();
     const p = await e.plan({ action: 'on', target_text: 'the moon' }, {});
     expect(p.verdict).toBe('block');
-    expect(await e.act(p.plan_id)).toMatchObject({ kind: 'refusal' });
+    expect((await e.act(p.plan_id)).receipt).toMatchObject({ kind: 'refusal' });
   });
 });
 
@@ -61,7 +61,7 @@ describe('engine undo', () => {
   it('restores the prior states and links to the action', async () => {
     const e = await mk();
     const before = new Map(e.home.state);
-    const a = await e.act(
+    const { receipt: a } = await e.act(
       (await e.plan({ action: 'off', target_text: 'bedroom lights' }, { room: 'bedroom' })).plan_id,
     );
     const u = await e.undo();
