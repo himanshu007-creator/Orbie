@@ -1,0 +1,13 @@
+node_modules
+**/node_modules
+**/dist
+**/dist-local
+**/*.tsbuildinfo
+data
+.env
+.git
+.claude
+test-results
+playwright-report
+e2e/.data
+sfx-raw

@@ -1,0 +1,23 @@
+# docker compose up  ->  http://localhost:3001  (page, MCP server at /mcp)
+# Settings come from a .env file next to this one (copy .env.example). Every value is optional.
+services:
+  receipts:
+    build: .
+    ports:
+      - '127.0.0.1:3001:3001'
+    volumes:
+      - ./data:/data
+    environment:
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
+      CONFIRM_SECRET: ${CONFIRM_SECRET:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.groq.com/openai/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-openai/gpt-oss-20b}
+      LLM_FALLBACK_MODEL: ${LLM_FALLBACK_MODEL:-}
+      STT_BASE_URL: ${STT_BASE_URL:-}
+      STT_API_KEY: ${STT_API_KEY:-}
+      STT_MODEL: ${STT_MODEL:-whisper-large-v3-turbo}
+      HA_URL: ${HA_URL:-}
+      HA_TOKEN: ${HA_TOKEN:-}
+      LIVE: ${LIVE:-}
+    restart: unless-stopped

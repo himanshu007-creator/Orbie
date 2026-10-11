@@ -55,3 +55,11 @@ test.describe('landing page', () => {
     await expect(page).toHaveURL(/#\/setup$/);
   });
 });
+
+test('the 3D house really draws: the cover lifts only after the first frame', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('canvas').waitFor();
+  await expect(page.locator('.splash')).toHaveAttribute('data-open', 'false', { timeout: 30_000 });
+  const box = (await page.locator('canvas').boundingBox())!;
+  expect(box.width * box.height).toBeGreaterThan(0.9 * 1440 * 900);
+});

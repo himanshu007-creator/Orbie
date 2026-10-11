@@ -1,11 +1,32 @@
 node_modules
 dist
-data
-.env
-packages/bench/out
-*.tsbuildinfo
 dist-local
+data
+*.tsbuildinfo
+packages/bench/out
+
+# secrets and local configuration
+.env
+.env.*
+!.env.example
+packages/*/.env
+*.pem
+*.key
+
+# tools and editors
 .claude
+.kiro
+.vercel
+.idea
+.vscode
+.DS_Store
+
+# test and build output
 e2e/.data
 test-results
 playwright-report
+coverage
+
+# raw sound downloads; the refined files in packages/web/public/audio are committed
+sfx-raw/*
+!sfx-raw/.gitkeep

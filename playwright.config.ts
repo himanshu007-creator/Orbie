@@ -21,6 +21,7 @@ export default defineConfig({
       SERVE_WEB: '1',
       DEMO: '1',
       GROQ_API_KEY: '',
+      LLM_API_KEY: '',
       RECEIPTS_FILE: `${process.cwd()}/e2e/.data/ledger.jsonl`,
       HOME_FILE: `${process.cwd()}/e2e/.data/home.json`,
     },
