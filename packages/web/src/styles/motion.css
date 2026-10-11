@@ -249,6 +249,7 @@ html[data-calm='true'] .aurora::after {
   color: var(--violet-soft);
   font-size: 1.4rem;
   animation: splash-out 0.3s ease 0.9s forwards;
+  pointer-events: none;
 }
 @keyframes splash-out {
   to {

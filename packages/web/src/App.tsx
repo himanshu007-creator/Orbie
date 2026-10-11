@@ -1,4 +1,4 @@
-import { CircleHelp, Info, Moon, Volume2, VolumeX } from 'lucide-react';
+import { CircleHelp, Info, Moon, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { Session } from './client/session.ts';
 import { createApp, SPEAKER_ROOM } from './state/app.ts';
@@ -11,8 +11,9 @@ import { House } from './ui/House.tsx';
 import { ReceiptCard } from './ui/Receipt.tsx';
 import { ChainBadge, TimelineList } from './ui/Timeline.tsx';
 import { Tally } from './ui/Tally.tsx';
-import { fromHash, type Redacted } from './ui/share.ts';
+import type { Redacted } from './ui/share.ts';
 
+const BenchTable = lazy(() => import('./ui/BenchTable.tsx').then((m) => ({ default: m.BenchTable })));
 const ShareSheet = lazy(() => import('./ui/ShareSheet.tsx').then((m) => ({ default: m.ShareSheet })));
 const SharedReceipt = lazy(() => import('./ui/ShareSheet.tsx').then((m) => ({ default: m.SharedReceipt })));
 
@@ -35,13 +36,15 @@ export function App({ session }: { session: Session }) {
   const naive = s((x) => x.naive);
   const sharing = s((x) => x.sharing);
   const [splash, setSplash] = useState(true);
-  const [dialog, setDialog] = useState<'credits' | 'keys'>();
+  const [dialog, setDialog] = useState<'credits' | 'keys' | 'bench'>();
   const [listening, setListening] = useState(false);
   const [shared, setShared] = useState<Redacted>();
 
   useEffect(() => {
     void app.refresh();
-    void fromHash(location.hash).then(setShared);
+    // Only a share link needs zod and the decoder, so ordinary visits never download them up front.
+    if (location.hash.startsWith('#/r/'))
+      void import('./ui/share.ts').then((m) => m.fromHash(location.hash)).then(setShared);
     const t = setTimeout(() => setSplash(false), 1200);
     return () => clearTimeout(t);
   }, [app]);
@@ -110,6 +113,9 @@ export function App({ session }: { session: Session }) {
         <button type="button" className="btn quiet" aria-pressed={calm} onClick={app.toggleCalm}>
           <Moon size={16} aria-hidden /> Calm
         </button>
+        <button type="button" className="btn quiet" onClick={() => setDialog('bench')}>
+          <Trophy size={16} aria-hidden /> Bench
+        </button>
         <button type="button" className="btn quiet" onClick={() => setDialog('keys')} aria-label="Shortcuts">
           <CircleHelp size={18} />
         </button>
@@ -167,6 +173,7 @@ export function App({ session }: { session: Session }) {
       {dialog === 'credits' && <Credits onClose={() => setDialog(undefined)} />}
       {dialog === 'keys' && <Shortcuts onClose={() => setDialog(undefined)} />}
       <Suspense>
+        {dialog === 'bench' && <BenchTable onClose={() => setDialog(undefined)} />}
         {sharing && <ShareSheet receipt={sharing} onClose={app.closeShare} />}
         {shared && <SharedReceipt red={shared} onClose={() => setShared(undefined)} />}
       </Suspense>

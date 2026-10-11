@@ -7,14 +7,15 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit -p .",
     "build:views": "for v in receipt timeline ghosts confirm; do VIEW=$v vite build -c vite.view.config.ts --outDir \"$PWD/../server/dist/views/$v\" --emptyOutDir || exit 1; done",
-    "build": "npm run typecheck && npm run build:views && vite build && VITE_MODE=local vite build --outDir dist-local --base ./",
-    "size": "node scripts/size.mjs"
+    "build": "npm run typecheck && npm run build:views && vite build && VITE_MODE=local vite build --outDir dist-local --base ./ && npm run size",
+    "size": "node scripts/size.mjs dist && node scripts/size.mjs dist-local"
   },
   "dependencies": {
     "@fontsource-variable/space-grotesk": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@modelcontextprotocol/client": "^2.3.1",
     "@modelcontextprotocol/ext-apps": "^2.0.3",
+    "@receipts/bench": "^1.0.0",
     "@receipts/core": "*",
     "@use-gesture/react": "^10.3.1",
     "canvas-confetti": "^1.9.4",

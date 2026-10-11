@@ -4,3 +4,4 @@ data
 .env
 packages/bench/out
 *.tsbuildinfo
+dist-local
