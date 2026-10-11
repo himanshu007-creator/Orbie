@@ -1,7 +1,7 @@
 import express, { Router } from 'express';
 import * as z from 'zod/v4';
-import { DEVICES, phantom, type Engine } from '@receipts/core';
-import { energyOf, groq, modelOptions, type AiConfig } from './groq.ts';
+import { phantom, type Engine } from '@receipts/core';
+import { GROQ_URL, energyOf, llm, modelOptions, stt, type AiConfig } from './provider.ts';
 
 const MAX_BODY = 16 * 1024;
 const VOCAB =
@@ -36,7 +36,7 @@ const LlmBody = z.object({
   retry: z.boolean().optional(),
 });
 const Plot = z.object({
-  id: z.enum(DEVICES.map((d) => d.id) as [string, ...string[]]),
+  id: z.string(),
   periodMin: z.number().int().min(30).max(120),
   count: z.number().int().min(4).max(10),
   jitterMin: z.number().min(0).max(5),
@@ -57,12 +57,16 @@ const bucket = (perMinute: number) => {
 export function aiRouter(cfg: AiConfig, engine: Engine, opts: { demo: boolean }) {
   const r = Router();
   const allow = bucket(60);
-  const needKey: express.RequestHandler = (_req, res, next) =>
-    cfg.key ? next() : void res.status(503).json({ error: 'AI is off: set GROQ_API_KEY on the server' });
+  // A local model (Ollama, LM Studio) needs no key, so "on" means a key or a non-default endpoint was configured.
+  const on = !!cfg.key || cfg.baseUrl !== GROQ_URL;
+  const needAi: express.RequestHandler = (_req, res, next) =>
+    on ? next() : void res.status(503).json({ error: 'AI is off: set LLM_API_KEY (and LLM_BASE_URL) on the server' });
+  const needStt: express.RequestHandler = (req, res, next) =>
+    cfg.stt.model ? needAi(req, res, next) : void res.status(503).json({ error: 'Voice typing is off: set STT_MODEL' });
 
-  r.get('/api/status', (_req, res) => void res.json({ ai: !!cfg.key }));
+  r.get('/api/status', (_req, res) => void res.json({ ai: on, stt: on && !!cfg.stt.model }));
 
-  r.post('/api/llm', express.json({ limit: MAX_BODY }), needKey, async (req, res) => {
+  r.post('/api/llm', express.json({ limit: MAX_BODY }), needAi, async (req, res) => {
     if (!allow(req.ip ?? 'local')) return void res.status(429).json({ error: 'slow down' });
     // An earlier JSON parser may already have consumed the body, so the limit is checked on the parsed value too.
     if (JSON.stringify(req.body ?? {}).length > MAX_BODY)
@@ -71,7 +75,7 @@ export function aiRouter(cfg: AiConfig, engine: Engine, opts: { demo: boolean })
     if (!body.success) return void res.status(400).json({ error: z.prettifyError(body.error) });
     const { messages, tools, json, retry } = body.data;
     const model = retry ? cfg.fallbackModel : cfg.model;
-    const upstream = await groq(cfg, '/chat/completions', {
+    const upstream = await llm(cfg, '/chat/completions', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -84,24 +88,24 @@ export function aiRouter(cfg: AiConfig, engine: Engine, opts: { demo: boolean })
         max_completion_tokens: 500,
       }),
     }).catch(() => undefined);
-    if (!upstream) return void res.status(502).json({ error: 'Could not reach Groq' });
+    if (!upstream) return void res.status(502).json({ error: 'Could not reach the AI provider' });
     const data = (await upstream.json().catch(() => ({}))) as Record<string, unknown>;
     res.status(upstream.status).json({ ...data, energy: energyOf(upstream.headers) });
   });
 
-  r.post('/api/stt', express.raw({ type: 'audio/*', limit: '2mb' }), needKey, async (req, res) => {
+  r.post('/api/stt', express.raw({ type: 'audio/*', limit: '2mb' }), needStt, async (req, res) => {
     if (!allow(req.ip ?? 'local')) return void res.status(429).json({ error: 'slow down' });
     const type = (req.headers['content-type'] ?? '').split(';')[0]!;
     if (!Buffer.isBuffer(req.body) || !req.body.length)
       return void res.status(400).json({ error: 'Send recorded audio as the request body' });
     const form = new FormData();
     form.set('file', new Blob([new Uint8Array(req.body)], { type }), `speech.${EXT[type] ?? 'webm'}`);
-    form.set('model', 'whisper-large-v3-turbo');
+    form.set('model', cfg.stt.model);
     form.set('language', 'en');
     form.set('prompt', VOCAB);
     form.set('response_format', 'json');
-    const upstream = await groq(cfg, '/audio/transcriptions', { method: 'POST', body: form }).catch(() => undefined);
-    if (!upstream) return void res.status(502).json({ error: 'Could not reach Groq' });
+    const upstream = await stt(cfg, { method: 'POST', body: form }).catch(() => undefined);
+    if (!upstream) return void res.status(502).json({ error: 'Could not reach the AI provider' });
     const data = (await upstream.json().catch(() => ({}))) as { text?: string };
     res.status(upstream.status).json(upstream.ok ? { text: data.text ?? '' } : data);
   });
@@ -110,6 +114,8 @@ export function aiRouter(cfg: AiConfig, engine: Engine, opts: { demo: boolean })
     r.post('/admin/ghost', express.json({ limit: 1024 }), async (req, res) => {
       const plot = Plot.safeParse(req.body);
       if (!plot.success) return void res.status(400).json({ error: z.prettifyError(plot.error) });
+      if (!engine.home.state.has(plot.data.id))
+        return void res.status(400).json({ error: `Unknown device ${plot.data.id}` });
       phantom(engine.home, engine.clock, plot.data);
       await engine.ledger.idle();
       res.sendStatus(204);

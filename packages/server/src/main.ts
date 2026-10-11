@@ -4,9 +4,10 @@ import express from 'express';
 import { createMcpExpressApp } from '@modelcontextprotocol/express';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { McpServer, createMcpHandler } from '@modelcontextprotocol/server';
-import { createEngine, jsonlStorage, runChaos } from '@receipts/core';
-import { configFromEnv } from './ai/groq.ts';
+import { createEngine, homeFromConfig, jsonlStorage, runChaos } from '@receipts/core';
+import { configFromEnv } from './ai/provider.ts';
 import { aiRouter } from './ai/routes.ts';
+import { homeRouter, loadHome } from './homeStore.ts';
 import { registerAll } from './register.ts';
 
 // Keys live in a git-ignored .env next to the server or at the repo root, never in the browser bundle.
@@ -18,8 +19,11 @@ for (const f of ['.env', '../../.env']) {
   }
 }
 
+const homeFile = process.env.HOME_FILE ?? 'data/home.json';
+const home = await loadHome(homeFile);
 const engine = await createEngine(jsonlStorage(process.env.RECEIPTS_FILE ?? 'data/ledger.jsonl'), {
   secret: process.env.CONFIRM_SECRET || undefined,
+  home: homeFromConfig(home),
 });
 console.log('ledger', await engine.ledger.verify());
 
@@ -36,6 +40,7 @@ const app = createMcpExpressApp({ host, allowedHosts, allowedOrigins: allowedHos
 app.use(cors({ origin: /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, exposedHeaders: ['mcp-session-id'] }));
 const node = toNodeHandler(handler);
 app.all('/mcp', (req, res) => void node(req, res, req.body));
+app.use(homeRouter(engine, { file: homeFile, initial: home, build: homeFromConfig }));
 app.use(aiRouter(configFromEnv(), engine, { demo: !!process.env.DEMO }));
 if (process.env.DEMO)
   app.post('/admin/chaos/:name', async (req, res) => {
