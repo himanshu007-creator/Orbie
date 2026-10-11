@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [react()],
-  server: { proxy: { '/mcp': 'http://127.0.0.1:3001', '/admin': 'http://127.0.0.1:3001' } },
+  server: { proxy: Object.fromEntries(['/mcp', '/admin', '/api'].map((p) => [p, 'http://127.0.0.1:3001'])) },
   build: {
     target: 'es2023',
     cssCodeSplit: true,

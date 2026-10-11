@@ -2,7 +2,7 @@ import type { ToolName, ToolOut } from '@receipts/core';
 import type { CallInfo } from '../game/events.ts';
 import { sfx } from '../ui/sfx.ts';
 import { DEVICE_POS, SHOTS, roomOf, type RoomSpec } from './layout.ts';
-import { flyTo, noteInput, scene, type SceneState } from './store.ts';
+import { flyTo, mark, noteInput, scene, type MarkTone, type SceneState } from './store.ts';
 import { DEVICES } from '@receipts/core';
 
 const USER_WINS_MS = 3000;
@@ -60,8 +60,11 @@ export const targetsOf = (c: Done): string[] => {
   if (c.name === 'home_plan') return o.targets?.map((t) => t.id) ?? [];
   if (o.receipt) return o.receipt.changes.map((x) => x.id);
   if (c.name === 'receipts_why' && o.device_id) return [o.device_id];
+  if (c.name === 'ghosts_scan') return (c.out as ToolOut<'ghosts_scan'>).ghosts.map((g) => g.id);
   return [];
 };
+
+const toneOf = (c: Done): MarkTone => (c.name === 'receipts_why' ? 'ask' : c.name === 'ghosts_scan' ? 'ghost' : 'act');
 
 const roomShot = (room?: RoomSpec) => (room ? SHOTS.room(room.center) : SHOTS.overview());
 
@@ -95,10 +98,17 @@ export function createDirector(opts: { calm(): boolean }) {
   return {
     /** Feed every finished tool call here. */
     onCall(c: CallInfo) {
-      if (c.phase === 'ghost') return play({ device: c.device, hold: 2500, then: 'room', shake: true });
+      if (c.phase === 'ghost') {
+        mark([c.device], 'ghost');
+        return play({ device: c.device, hold: 2500, then: 'room', shake: true });
+      }
       if (c.phase === 'start')
         return scene.set({ tool: c.name, lastTool: c.name, arcsUntil: performance.now() + 4000 });
       scene.set({ tool: undefined, lastTool: c.name, target: targetsOf(c), arcsUntil: performance.now() + 1600 });
+      const touched = targetsOf(c);
+      if (touched.length) mark(touched, toneOf(c));
+      const fenced = c.name === 'home_act' ? protectedIn(c) : undefined;
+      if (fenced) mark([fenced], 'fence');
       const rule = RULES.find((r) => r.when(c));
       if (rule) play(rule.beat(c));
     },

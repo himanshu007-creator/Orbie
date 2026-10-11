@@ -2,7 +2,7 @@ import express from 'express';
 import type { AddressInfo } from 'node:net';
 import { createEngine } from '@receipts/core';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { AiConfig } from './groq.ts';
+import { parseReset, type AiConfig } from './groq.ts';
 import { aiRouter } from './routes.ts';
 
 const closers: (() => void)[] = [];
@@ -18,7 +18,11 @@ const serve = async (cfg: Partial<AiConfig>) => {
     });
     return new Response(JSON.stringify({ choices: [{ message: { content: 'hi' } }], text: 'lights off' }), {
       status: 200,
-      headers: { 'x-ratelimit-remaining-tokens': '4200', 'x-ratelimit-reset-tokens': '1m2.5s' },
+      headers: {
+        'x-ratelimit-remaining-tokens': '4200',
+        'x-ratelimit-limit-tokens': '8000',
+        'x-ratelimit-reset-tokens': '1m2.5s',
+      },
     });
   }) as typeof fetch;
   const engine = await createEngine();
@@ -36,6 +40,15 @@ const serve = async (cfg: Partial<AiConfig>) => {
 const post = (url: string, body: unknown, init: RequestInit = {}) =>
   fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), ...init });
 const msg = { messages: [{ role: 'user', content: 'it is dark' }] };
+
+it('parses every duration shape Groq uses', () => {
+  expect([parseReset('690ms'), parseReset('7.66s'), parseReset('2m59.56s'), parseReset(null)]).toEqual([
+    690,
+    7660,
+    179_560,
+    undefined,
+  ]);
+});
 
 describe('ai routes', () => {
   it('reports ai:false and answers 503 without a key', async () => {
@@ -55,9 +68,9 @@ describe('ai routes', () => {
     const res = await post(`${base}/api/llm`, { ...msg, model: 'attacker-model' });
     expect(res.status).toBe(200);
     const upstream = JSON.parse(sent[0]!.body!);
-    expect(upstream).toMatchObject({ model: 'primary-model', temperature: 0, max_completion_tokens: 300 });
+    expect(upstream).toMatchObject({ model: 'primary-model', temperature: 0, max_completion_tokens: 500 });
     expect(sent[0]!.auth).toBe('Bearer test-key');
-    expect(await res.json()).toMatchObject({ energy: { remainingTokens: 4200, resetMs: 62_500 } });
+    expect(await res.json()).toMatchObject({ energy: { remainingTokens: 4200, limitTokens: 8000, resetMs: 62_500 } });
   });
 
   it('uses the fallback model only when the client asks for a retry', async () => {

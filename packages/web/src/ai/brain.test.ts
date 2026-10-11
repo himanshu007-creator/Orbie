@@ -97,7 +97,7 @@ describe('energy', () => {
     expect(isLow(7000)).toBe(false);
     drained(1000, 10_000);
     expect(isLow(10_500)).toBe(true);
-    energy.set({ remaining: 6000, resetAt: 0, used: [] });
+    energy.set({ remaining: 6000, limit: 6000, resetAt: 0, used: [] });
   });
 });
 

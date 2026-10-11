@@ -1,7 +1,7 @@
 import express, { Router } from 'express';
 import * as z from 'zod/v4';
 import { DEVICES, phantom, type Engine } from '@receipts/core';
-import { energyOf, groq, type AiConfig } from './groq.ts';
+import { energyOf, groq, modelOptions, type AiConfig } from './groq.ts';
 
 const MAX_BODY = 16 * 1024;
 const VOCAB =
@@ -70,16 +70,18 @@ export function aiRouter(cfg: AiConfig, engine: Engine, opts: { demo: boolean })
     const body = LlmBody.safeParse(req.body);
     if (!body.success) return void res.status(400).json({ error: z.prettifyError(body.error) });
     const { messages, tools, json, retry } = body.data;
+    const model = retry ? cfg.fallbackModel : cfg.model;
     const upstream = await groq(cfg, '/chat/completions', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        model: retry ? cfg.fallbackModel : cfg.model,
+        model,
+        ...modelOptions(model),
         messages,
         ...(tools?.length ? { tools, tool_choice: 'auto' } : {}),
         ...(json ? { response_format: { type: 'json_object' } } : {}),
         temperature: 0,
-        max_completion_tokens: 300,
+        max_completion_tokens: 500,
       }),
     }).catch(() => undefined);
     if (!upstream) return void res.status(502).json({ error: 'Could not reach Groq' });

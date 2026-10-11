@@ -9,6 +9,7 @@ import CycleRing from './CycleRing.tsx';
 import Device3D from './Device3D.tsx';
 import Dust from './Dust.tsx';
 import McpArcs from './McpArcs.tsx';
+import Markers from './Marker.tsx';
 import Poltergeists from './Poltergeist.tsx';
 import Tally3D from './Tally3D.tsx';
 import { createDirector } from './director.ts';
@@ -121,6 +122,7 @@ export default function HouseScene({ devices, ghostIds, calm, actions, bus }: Pr
       <Popover devices={devices} actions={actions} />
       <Tally3D />
       <McpArcs />
+      <Markers />
       <CycleRing />
       {tier > 0 && !calm && <Poltergeists ids={ghostIds} />}
       {tier > 0 && !calm && <Dust petals={tier >= 2} />}
