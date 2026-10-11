@@ -68,6 +68,8 @@ export function createBrain(client: ToolClient): Brain {
         if (/\bundo\b/i.test(utterance)) return (await run(calls, 'receipts_undo', {})).speakable;
         if (/\b(ghosts?|unexplained|haunt\w*)\b/i.test(utterance))
           return (await run(calls, 'ghosts_scan', {})).speakable;
+        if (/\b(timeline|tape|history|what happened)\b/i.test(utterance))
+          return (await run(calls, 'receipts_timeline', {})).speakable;
         if (/\b(why|who)\b/i.test(utterance)) {
           const w = await run(calls, 'receipts_why', { device: utterance }).catch((e: Error) => {
             // Only "no device named" falls back to "the latest change"; other errors are real.

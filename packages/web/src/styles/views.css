@@ -1,0 +1,24 @@
+/* MCP App views: paper look, system fonts only, because host iframes may block remote assets. */
+:root {
+  --bg: transparent;
+  --panel: var(--paper);
+  --raised: #ece7da;
+  --line: #d8d1bf;
+  --text: var(--ink);
+  --dim: var(--ink-dim);
+  --violet: #6d3fe0;
+  --mint: var(--ok);
+  --amber: var(--warn);
+  --rose: var(--stamp);
+  --font-ui: system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+body {
+  padding: 12px;
+}
+.view-note {
+  color: var(--dim);
+  font-size: 14px;
+  margin: 8px 0 0;
+}

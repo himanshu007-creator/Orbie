@@ -1,0 +1,258 @@
+/* Only transform and opacity ever animate. */
+@keyframes print {
+  to {
+    transform: none;
+  }
+}
+@keyframes rise {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes slam {
+  from {
+    opacity: 0;
+    transform: scale(1.6) rotate(-6deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(-6deg);
+  }
+}
+@keyframes shake {
+  25% {
+    transform: translate(2px, 0);
+  }
+  75% {
+    transform: translate(-2px, 0);
+  }
+}
+@keyframes sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes drift {
+  to {
+    transform: translate3d(6%, 4%, 0) scale(1.1);
+  }
+}
+@keyframes ping {
+  from {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+@keyframes float {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes glance {
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+@keyframes bounce {
+  40% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes ring {
+  from {
+    opacity: 0.7;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes fade {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.aurora::before,
+.aurora::after {
+  content: '';
+  position: fixed;
+  inset: -20%;
+  z-index: -1;
+  filter: blur(60px);
+  will-change: transform;
+  background: radial-gradient(40% 40% at 30% 30%, #7a4df055, transparent 70%);
+  animation: drift 24s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+.aurora::after {
+  background: radial-gradient(35% 35% at 70% 70%, #4f8cff33, transparent 70%);
+  animation-duration: 32s;
+  animation-direction: alternate-reverse;
+}
+.aurora[data-paused='true']::before,
+.aurora[data-paused='true']::after {
+  animation-play-state: paused;
+}
+
+.slot {
+  overflow: hidden;
+}
+.receipt {
+  transform: translateY(-102%);
+  animation: print 0.48s var(--ease) forwards;
+}
+.row {
+  opacity: 0;
+  transform: translateY(6px);
+  animation: rise 0.24s ease-out forwards;
+  animation-delay: calc(var(--i, 0) * 40ms + 120ms);
+}
+.stamp {
+  opacity: 0;
+  animation: slam 0.14s cubic-bezier(0.2, 1.4, 0.4, 1) 0.5s both;
+}
+.receipt-wrap[data-fresh='true'] {
+  animation: shake 0.14s 0.5s;
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--raised);
+  border-radius: var(--radius);
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.12), transparent);
+  animation: sweep 1.4s infinite;
+}
+
+.dev[data-ghost='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid var(--mint);
+  animation: ping 1.6s infinite;
+  pointer-events: none;
+}
+
+.tally {
+  animation: float 3s ease-in-out infinite;
+}
+.tally .eyes {
+  transform-origin: 60px 58px;
+  animation: blink 4.5s infinite;
+}
+.tally[data-state='thinking'] .eyes {
+  animation: glance 1.2s ease-in-out infinite;
+}
+.tally[data-state='happy'] {
+  animation: bounce 0.6s var(--ease) 2;
+}
+.tally[data-state='unsure'] {
+  animation: none;
+  transform: rotate(-8deg);
+}
+.tally[data-state='listening'] .eyes {
+  transform: scaleY(1.25);
+  animation: none;
+}
+.tally-ring {
+  animation: ring 1.2s infinite;
+}
+
+.chain path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: draw 0.3s ease-out 0.2s forwards;
+}
+
+/* Calm mode (also set automatically from prefers-reduced-motion): fades only. */
+html[data-calm='true'] .receipt,
+html[data-calm='true'] .row,
+html[data-calm='true'] .stamp {
+  animation: fade 0.1s forwards;
+  transform: none;
+}
+html[data-calm='true'] .receipt-wrap {
+  animation: none;
+}
+html[data-calm='true'] .aurora::before,
+html[data-calm='true'] .aurora::after,
+html[data-calm='true'] .tally,
+html[data-calm='true'] .tally .eyes,
+html[data-calm='true'] .tally-ring,
+html[data-calm='true'] .dev[data-ghost='true']::after,
+html[data-calm='true'] .skeleton::after {
+  animation: none;
+}
+html[data-calm='true'] .chain path {
+  stroke-dashoffset: 0;
+  animation: none;
+}
+html[data-calm='true'] .aurora::before,
+html[data-calm='true'] .aurora::after {
+  display: none;
+}
+
+@keyframes countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+.countdown {
+  height: 3px;
+  background: var(--violet);
+  transform-origin: left;
+  animation: countdown 0.6s linear forwards;
+}
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--violet-soft);
+  font-size: 1.4rem;
+  animation: splash-out 0.3s ease 0.9s forwards;
+}
+@keyframes splash-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
