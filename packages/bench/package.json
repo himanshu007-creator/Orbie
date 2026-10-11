@@ -1,0 +1,7 @@
+{
+  "name": "@receipts/bench",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": { "bench": "tsx src/run.ts" },
+  "dependencies": { "@receipts/core": "*" }
+}
