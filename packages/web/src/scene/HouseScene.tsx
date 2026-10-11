@@ -72,6 +72,7 @@ interface Props {
 
 export default function HouseScene({ devices, ghostIds, calm, actions, bus }: Props) {
   const tier = useScene((s) => s.tier);
+  useScene((s) => s.layoutVersion); // re-render rooms and devices when the home's layout is replaced
   const selected = useScene((s) => s.selected);
   const selectedRoom = devices.find((d) => d.id === selected)?.room;
 

@@ -9,13 +9,16 @@ import { useStore } from '../state/store.ts';
 import { Tally } from '../ui/Tally.tsx';
 import type { Redacted } from '../ui/share.ts';
 import { Landing } from './Landing.tsx';
+import { draft } from '../setup/draft.ts';
+import type { LiveDevice } from '../ui/types.ts';
 import { parseRoute, useHash } from './route.ts';
 
 const HouseScene = lazy(() => import('../scene/HouseScene.tsx'));
+const Setup = lazy(() => import('../setup/Setup.tsx').then((m) => ({ default: m.Setup })));
 const Hud = lazy(() => import('../hud/Hud.tsx').then((m) => ({ default: m.Hud })));
 
 // Where the house sits for each page: left of the text on the landing page and in the wizard, centred in the app.
-const FOCAL = { landing: 3.2, app: 0, setup: 3.4 } as const;
+const FOCAL = { landing: 3.2, app: 0, setup: 4.6 } as const;
 
 /**
  * One persistent canvas lives here for every page, so the camera keeps flying as you move from the landing page into
@@ -27,12 +30,19 @@ export function Shell({ session, bus }: { session: Session; bus: Bus }) {
   const use = <T,>(pick: (x: AppState) => T) => useStore(app.store, pick);
   const view = use((x) => x.view);
   const calm = use((x) => x.calm);
-  const devices = use((x) => x.devices);
+  const live = use((x) => x.devices);
+  const drafted = useStore(draft, (d) => d.home);
   const ghostIds = use((x) => x.ghostIds);
+  // While the wizard is open the scene shows the home being built, not the saved one.
+  const devices = useMemo<LiveDevice[]>(
+    () =>
+      route.name === 'setup' && drafted ? drafted.devices.map((d) => ({ ...d, state: d.initial ?? 'off' })) : live,
+    [route.name, drafted, live],
+  );
   const [shared, setShared] = useState<Redacted>();
   const [hidden, setHidden] = useState(document.hidden);
 
-  useEffect(() => void app.refresh(), [app]);
+  useEffect(() => void app.loadHome(), [app]);
   useEffect(() => {
     document.documentElement.dataset.calm = String(calm);
   }, [calm]);
@@ -97,14 +107,12 @@ export function Shell({ session, bus }: { session: Session; bus: Bus }) {
         </ul>
       )}
       {route.name === 'landing' && <Landing />}
-      {route.name === 'app' && (
-        <Hud app={app} session={session} bus={bus} shared={shared} onCloseShared={() => setShared(undefined)} />
-      )}
-      {route.name === 'setup' && (
-        <div className="page">
-          <p>Set up my home</p>
-        </div>
-      )}
+      <Suspense>
+        {route.name === 'app' && (
+          <Hud app={app} session={session} bus={bus} shared={shared} onCloseShared={() => setShared(undefined)} />
+        )}
+        {route.name === 'setup' && <Setup app={app} />}
+      </Suspense>
     </div>
   );
 }

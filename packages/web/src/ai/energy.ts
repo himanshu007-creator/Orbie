@@ -10,7 +10,7 @@ export interface Energy {
 }
 interface EnergyState {
   remaining: number;
-  /** Tokens per minute for the model in use, as Groq reports it. */
+  /** Tokens per minute for the model in use, as the provider reports it. */
   limit: number;
   /** When the per-minute allowance refills (ms since epoch). */
   resetAt: number;
@@ -24,7 +24,7 @@ export const energy = createStore<EnergyState>({
   used: [],
 });
 
-/** Prefer Groq's own header numbers; otherwise count the tokens this browser has spent in the last minute. */
+/** Prefer the provider's own header numbers; otherwise count the tokens this browser has spent in the last minute. */
 export function noteEnergy(e: Energy | undefined, usage?: number, now = Date.now()) {
   energy.set((s) => {
     const used = [...s.used.filter((u) => now - u.at < 60_000), ...(usage ? [{ at: now, n: usage }] : [])];

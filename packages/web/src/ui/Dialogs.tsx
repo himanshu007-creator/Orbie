@@ -33,11 +33,7 @@ export const Credits = ({ onClose }: { onClose(): void }) => (
       </a>
     </p>
     <p className="dim">
-      Visual inspiration:{' '}
-      <a href="https://bruno-simon.com" target="_blank" rel="noreferrer">
-        Bruno Simon's folio
-      </a>
-      . The 3D house is built from primitives with React Three Fiber; no assets or code were copied.
+      The 3D house is built from primitives with React Three Fiber; no third-party assets were used.
     </p>
     <h3>Voice privacy</h3>
     <p className="dim">

@@ -1,7 +1,13 @@
-import { DEVICES, type Receipt } from '@receipts/core';
+import type { Device, Receipt } from '@receipts/core';
 
-const NAMES = new Map(DEVICES.map((d) => [d.id, d.name]));
-export const nameOf = (id: string) => NAMES.get(id) ?? id;
+// The devices of whichever home is open. Names, kinds and rooms come from here, never from a hardcoded list.
+const registry = new Map<string, Device>();
+export const registerDevices = (devices: Device[]) => {
+  registry.clear();
+  for (const d of devices) registry.set(d.id, d);
+};
+export const deviceOf = (id: string) => registry.get(id);
+export const nameOf = (id: string) => registry.get(id)?.name ?? id;
 export const hhmm = (ts: string) => ts.slice(11, 16);
 
 export const WHO: Record<Receipt['actor'], string> = {

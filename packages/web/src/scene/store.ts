@@ -30,6 +30,10 @@ export interface SceneState {
   arcsUntil: number;
   /** When the camera last got a small jolt (a ghost appeared), in ms. */
   shakeAt?: number;
+  /** Bumped whenever the home's layout is replaced, so the scene re-renders its rooms and devices. */
+  layoutVersion: number;
+  /** When a device was added in the wizard, in ms: it drops in with a bounce. */
+  born: Record<string, number>;
   /** Whether the receipt drawer is open; the camera slides the house over to make room. */
   drawer: boolean;
   /** Where the house should sit horizontally (metres of focal offset), set by the route. */
@@ -56,6 +60,8 @@ export const scene = createStore<SceneState>({
   shot: { pos: [0, 24, 2], target: [0.5, -0.5, 0], n: 0, cut: true },
   tier: 3,
   domes: {},
+  layoutVersion: 0,
+  born: {},
   drawer: false,
   focal: 0,
   orbit: false,

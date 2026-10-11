@@ -1,7 +1,7 @@
 import * as z from 'zod/v4';
 import { TOOLS } from '@receipts/core';
 
-export interface GroqTool {
+export interface ChatTool {
   type: 'function';
   function: { name: string; description: string; parameters: object };
 }
@@ -30,8 +30,8 @@ const strip = (v: unknown): unknown =>
         )
       : v;
 
-/** The tool registry as Groq function tools, trimmed to save tokens. The model is never offered `confirm_token`. */
-export const groqTools = (): GroqTool[] =>
+/** The tool registry as chat function tools, trimmed to save tokens. The model is never offered `confirm_token`. */
+export const chatTools = (): ChatTool[] =>
   TOOLS.map((t) => {
     const parameters = strip(z.toJSONSchema(t.input)) as { properties?: Record<string, unknown> };
     delete parameters.properties?.confirm_token;

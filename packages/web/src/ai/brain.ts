@@ -1,5 +1,5 @@
 import type { Brain, Call, Reply, ToolClient, ToolName, ToolOut } from '@receipts/core';
-import { compact, groqTools, type GroqTool } from './compact.ts';
+import { compact, chatTools, type ChatTool } from './compact.ts';
 import { isLow } from './energy.ts';
 import { guard } from './guard.ts';
 import { RateLimited, type Llm, type Msg } from './llm.ts';
@@ -26,7 +26,7 @@ export interface AiDeps {
   /** The wrapped client, so XP, juice and the camera see the AI's tool calls like any others. */
   client: ToolClient;
   llm: Llm;
-  tools?: GroqTool[];
+  tools?: ChatTool[];
 }
 
 /**
@@ -34,7 +34,7 @@ export interface AiDeps {
  * tools, but it can never confirm: a plan that needs confirmation is parked in the rules brain, whose only way out is
  * the hold-to-confirm gesture.
  */
-export function createAiBrain({ rules, client, llm, tools = groqTools() }: AiDeps): Brain {
+export function createAiBrain({ rules, client, llm, tools = chatTools() }: AiDeps): Brain {
   const known = new Set(tools.map((t) => t.function.name));
   const history: Msg[] = [];
 

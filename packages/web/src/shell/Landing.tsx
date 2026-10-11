@@ -28,6 +28,12 @@ const SAMPLE: Receipt = {
   hash: 'a3f9c1e4b7d2058e6f1a9c3b4d7e2f60a1b8c5d9e3f7a2b6c4d8e1f5a9b3c7d0',
 };
 
+const SAMPLE_NAMES: Record<string, string> = {
+  'light.br_ceiling': 'Bedroom ceiling light',
+  'light.br_bedside': 'Bedside lamp',
+  'plug.bs_grow': 'Grow lights',
+};
+
 const PROBLEMS = [
   {
     shot: 'basement',
@@ -83,7 +89,7 @@ function TypedReceipt() {
       <p className="mono said">
         “{text.slice(0, n)}”<span className="caret" aria-hidden />
       </p>
-      {n >= text.length && <ReceiptCard r={SAMPLE} fresh />}
+      {n >= text.length && <ReceiptCard r={SAMPLE} fresh names={(id) => SAMPLE_NAMES[id] ?? id} />}
     </div>
   );
 }
@@ -286,7 +292,7 @@ export function Landing() {
       <Section id="footer" shot="overview" orbit>
         <footer className="copy fine">
           <p>
-            <b>Built with Kiro</b> · Visual inspiration: Bruno Simon's folio
+            <b>Built with Kiro</b>
           </p>
           <p>
             The assistant is simulated; your home can be real, and a real home starts in preview mode that never calls a

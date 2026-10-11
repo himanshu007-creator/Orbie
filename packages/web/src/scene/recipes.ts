@@ -1,3 +1,4 @@
+import type { Style } from '@receipts/core';
 import { PALETTE as P } from './palette.ts';
 import type { Vec3 } from './layout.ts';
 
@@ -48,19 +49,35 @@ const tableLamp: Recipe = {
   ],
 };
 
-export const RECIPES: Record<string, Recipe> = {
-  'light.lr_ceiling': pendant,
-  'light.br_ceiling': pendant,
-  'light.bs_main': pendant,
-  'light.lr_lamp': floorLamp,
-  'light.hall_lamp': floorLamp,
-  'light.br_bedside': tableLamp,
-  'light.k_strip': {
+const sconce: Recipe = {
+  fx: 'flicker',
+  flicker: 0.03,
+  parts: [
+    { shape: 'box', size: [0.14, 0.2, 0.08], pos: [0, 1.5, 0], color: METAL },
+    { shape: 'sph', size: [0.15], pos: [0, 1.62, 0.1], color: P.lamp, glow: P.lamp },
+  ],
+};
+
+const plug: Recipe = {
+  parts: [
+    { shape: 'box', size: [0.4, 0.3, 0.3], pos: [0, 0.15, 0], color: '#D9D2EA' },
+    { shape: 'sph', size: [0.04], pos: [0.12, 0.3, 0.16], color: P.unlocked, glow: P.unlocked },
+  ],
+};
+
+/** One recipe per style: any device of that style looks the same wherever the layout puts it. */
+export const RECIPES: Record<Style, Recipe> = {
+  pendant,
+  lamp: floorLamp,
+  table: tableLamp,
+  sconce,
+  plug,
+  strip: {
     fx: 'flicker',
     flicker: 0.03,
     parts: [{ shape: 'box', size: [1.7, 0.06, 0.08], pos: [0, 1.1, 0], color: P.lamp, glow: P.lamp }],
   },
-  'plug.lr_tv': {
+  tv: {
     fx: 'flicker',
     flicker: 0.12,
     parts: [
@@ -68,13 +85,13 @@ export const RECIPES: Record<string, Recipe> = {
       { shape: 'box', size: [1.25, 0.72, 0.07], pos: [0, 0.9, 0], color: '#26203A', glow: P.tv },
     ],
   },
-  'plug.lr_heater': {
+  heater: {
     parts: [
       { shape: 'box', size: [0.75, 0.55, 0.28], pos: [0, 0.28, 0], color: '#D9D2EA' },
       { shape: 'box', size: [0.6, 0.35, 0.04], pos: [0, 0.3, 0.15], color: P.heater, glow: P.heater },
     ],
   },
-  'plug.k_coffee': {
+  coffee: {
     fx: 'steam',
     parts: [
       { shape: 'box', size: [0.42, 0.08, 0.36], pos: [0, 0.04, 0], color: '#2D2640' },
@@ -83,7 +100,7 @@ export const RECIPES: Record<string, Recipe> = {
       { shape: 'sph', size: [0.035], pos: [0.1, 0.45, 0.1], color: P.unlocked, glow: P.unlocked },
     ],
   },
-  'plug.bs_grow': {
+  grow: {
     fx: 'light',
     parts: [
       { shape: 'box', size: [1.7, 0.5, 0.75], pos: [0, 0.25, 0], color: WOOD },
@@ -93,7 +110,7 @@ export const RECIPES: Record<string, Recipe> = {
       { shape: 'box', size: [1.6, 0.06, 0.14], pos: [0, 1.5, 0], color: P.grow, glow: P.grow },
     ],
   },
-  'plug.bs_freezer': {
+  freezer: {
     fx: 'breathe',
     parts: [
       { shape: 'box', size: [1.3, 0.75, 0.75], pos: [0, 0.375, 0], color: '#EAF6FF' },
@@ -101,7 +118,7 @@ export const RECIPES: Record<string, Recipe> = {
       { shape: 'box', size: [1.36, 0.04, 0.81], pos: [0, 0.7, 0], color: P.freezer, glow: P.freezer },
     ],
   },
-  'lock.front': {
+  lock: {
     fx: 'lock',
     parts: [
       { shape: 'box', size: [0.1, 2.1, 1.0], pos: [0, 1.05, 0], color: '#8A5A44' },
@@ -115,7 +132,7 @@ export const RECIPES: Record<string, Recipe> = {
       },
     ],
   },
-  'climate.hall': {
+  dial: {
     fx: 'dial',
     parts: [
       { shape: 'cyl', size: [0.34, 0.08], pos: [0, 1.1, 0], color: '#E8E1F5', rot: [Math.PI / 2, 0, 0] },

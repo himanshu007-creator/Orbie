@@ -7,6 +7,7 @@ import { isOn } from '../ui/format.ts';
 import type { LiveDevice } from '../ui/types.ts';
 import { DEVICE_POS } from './layout.ts';
 import { PALETTE as P } from './palette.ts';
+import { styleOf } from '@receipts/core';
 import { RECIPES, type Part } from './recipes.ts';
 import { scene, useScene } from './store.ts';
 
@@ -49,11 +50,12 @@ function Dome({ id }: { id: string }) {
 
 // One component renders any device: the recipe is data, the state comes from the same store the 2D house reads.
 export default function Device3D({ device, onSelect }: { device: LiveDevice; onSelect(d: LiveDevice): void }) {
-  const recipe = RECIPES[device.id];
+  const recipe = RECIPES[styleOf(device)];
   const at = DEVICE_POS[device.id];
   const group = useRef<Group>(null);
   const mats = useRef<(MeshStandardMaterial | null)[]>([]);
   const needle = useRef<Group>(null);
+  const hover = useRef(1);
   const [hot, setHot] = useState(false);
   useCursor(hot);
   const on = isOn(device.state);
@@ -74,7 +76,11 @@ export default function Device3D({ device, onSelect }: { device: LiveDevice; onS
     if (!g) return;
     const calm = document.documentElement.dataset.calm === 'true';
     g.rotation.z = recipe?.fx === 'light' && !calm ? Math.sin(t * 1.1) * 0.03 : 0;
-    g.scale.setScalar(MathUtils.damp(g.scale.x, hot ? 1.06 : 1, 10, dt));
+    hover.current = MathUtils.damp(hover.current, hot ? 1.06 : 1, 10, dt);
+    // A device added in the wizard drops in with a damped bounce.
+    const age = (performance.now() - (scene.get().born[device.id] ?? -1e9)) / 1000;
+    const drop = age < 0.8 ? 1 + Math.sin(age * 14) * 0.35 * (1 - age / 0.8) - (1 - Math.min(1, age / 0.15)) : 1;
+    g.scale.setScalar(hover.current * Math.max(0.01, drop));
     if (needle.current) needle.current.rotation.z = MathUtils.damp(needle.current.rotation.z, on ? -0.9 : 0.9, 4, dt);
   });
 
@@ -112,7 +118,7 @@ export default function Device3D({ device, onSelect }: { device: LiveDevice; onS
         {recipe.fx === 'steam' && on && (
           <Sparkles count={6} scale={[0.3, 0.9, 0.3]} position={[0, 0.8, 0]} size={3} speed={0.6} color="#ffffff" />
         )}
-        {device.id === 'plug.lr_heater' && on && (
+        {styleOf(device) === 'heater' && on && (
           <Sparkles count={8} scale={[0.7, 0.6, 0.2]} position={[0, 0.9, 0.1]} size={2} speed={0.8} color={P.heater} />
         )}
       </group>

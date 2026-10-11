@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { altText, decode, encode, receiptSvg, redact } from './share.ts';
-import type { Receipt } from '@receipts/core';
+import { DEVICES, type Receipt } from '@receipts/core';
+import { registerDevices } from './format.ts';
 
 const receipt: Receipt = {
   id: '0001',
@@ -15,6 +16,8 @@ const receipt: Receipt = {
   prev: '0',
   hash: 'f'.repeat(64),
 };
+
+registerDevices(DEVICES);
 
 describe('share', () => {
   it('redacts to hour, kind, evidence and verdict only', () => {

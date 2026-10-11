@@ -1,10 +1,10 @@
-import { createBrain, createEngine, localClient, type ToolClient } from '@receipts/core';
+import { DEVICES, createBrain, createEngine, localClient, type ToolClient } from '@receipts/core';
 import { describe, expect, it } from 'vitest';
 import { createAiBrain } from './brain.ts';
-import { compact, estimateTokens, groqTools } from './compact.ts';
+import { compact, estimateTokens, chatTools } from './compact.ts';
 import { drained, energy, isLow, noteEnergy } from './energy.ts';
 import { guard } from './guard.ts';
-import { GhostPlot, PRESET, plotGhost } from './ghostPlot.ts';
+import { ghostPlotSchema, hauntable, plotGhost, presetFor } from './ghostPlot.ts';
 import type { Llm, Msg } from './llm.ts';
 
 const call = (name: string, args: object, id = 'c1'): Msg => ({
@@ -46,12 +46,12 @@ describe('compaction', () => {
   });
 
   it('offers the model no way to send a token', () => {
-    expect(JSON.stringify(groqTools())).not.toContain('confirm_token');
+    expect(JSON.stringify(chatTools())).not.toContain('confirm_token');
   });
 
   it('keeps all seven tool definitions within 700 tokens', () => {
-    expect(groqTools()).toHaveLength(7);
-    expect(estimateTokens(groqTools())).toBeLessThanOrEqual(700);
+    expect(chatTools()).toHaveLength(7);
+    expect(estimateTokens(chatTools())).toBeLessThanOrEqual(700);
   });
 });
 
@@ -68,6 +68,9 @@ describe('guard', () => {
 });
 
 describe('ghost plots', () => {
+  const ids = hauntable(DEVICES).map((d) => d.id) as [string, ...string[]];
+  const PRESET = presetFor(DEVICES);
+
   it('rejects unknown device ids and out-of-range periods', () => {
     const ok = {
       id: 'light.k_strip',
@@ -76,17 +79,29 @@ describe('ghost plots', () => {
       title: 'Kitchen Poltergeist',
       story: 'Craves 3 AM snacks.',
     };
-    expect(GhostPlot.safeParse(ok).success).toBe(true);
-    expect(GhostPlot.safeParse({ ...ok, id: 'light.nope' }).success).toBe(false);
-    expect(GhostPlot.safeParse({ ...ok, periodMin: 5 }).success).toBe(false);
+    const schema = ghostPlotSchema(ids);
+    expect(schema.safeParse(ok).success).toBe(true);
+    expect(schema.safeParse({ ...ok, id: 'light.nope' }).success).toBe(false);
+    expect(schema.safeParse({ ...ok, periodMin: 5 }).success).toBe(false);
   });
+
+  it('never haunts a lock or a protected device', () => {
+    expect(ids).not.toContain('lock.front');
+    expect(ids).not.toContain('plug.bs_freezer');
+    expect(ids).not.toContain('plug.bs_grow');
+  });
+
   it('falls back to the preset for invalid or unsafe plots', async () => {
     const bad: Llm = async () => say('not json');
     const lock: Llm = async () =>
       say(JSON.stringify({ id: 'lock.front', periodMin: 60, count: 6, title: 't', story: 's' }));
-    expect(await plotGhost(bad)).toEqual(PRESET);
-    expect(await plotGhost(lock)).toEqual(PRESET);
-    expect(await plotGhost(undefined)).toEqual(PRESET);
+    expect(await plotGhost(bad, DEVICES)).toEqual(PRESET);
+    expect(await plotGhost(lock, DEVICES)).toEqual(PRESET);
+    expect(await plotGhost(undefined, DEVICES)).toEqual(PRESET);
+  });
+
+  it('says what to do when a home has nothing safe to haunt', () => {
+    expect(() => presetFor(DEVICES.filter((d) => d.kind === 'lock'))).toThrow('Add a light');
   });
 });
 

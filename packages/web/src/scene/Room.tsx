@@ -2,7 +2,8 @@ import { Html } from './Html.tsx';
 
 import { PALETTE as P } from './palette.ts';
 import { useScene } from './store.ts';
-import { type RoomSpec, type Vec3, type Wall } from './layout.ts';
+import type { Wall } from '@receipts/core';
+import type { RoomSpec, Vec3 } from './layout.ts';
 
 const WALL_H = 1.2;
 const T = 0.15;

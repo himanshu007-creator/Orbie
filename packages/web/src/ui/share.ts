@@ -1,6 +1,6 @@
-import { DEVICES, Evidence, Kind, Power, type Receipt } from '@receipts/core';
+import { Evidence, Kind, Power, type Receipt } from '@receipts/core';
 import * as z from 'zod/v4';
-import { STAMPS, stampFor } from './format.ts';
+import { STAMPS, deviceOf, stampFor } from './format.ts';
 
 /** What leaves the device: an hour bucket, device kinds, the evidence grade and the verdict. No names, rooms or words. */
 export const Redacted = z.object({
@@ -12,13 +12,11 @@ export const Redacted = z.object({
 });
 export type Redacted = z.infer<typeof Redacted>;
 
-const KIND = new Map(DEVICES.map((d) => [d.id, d.kind]));
-
 export const redact = (r: Receipt): Redacted => ({
   hour: `${r.ts.slice(0, 13)}:00Z`,
   stamp: stampFor(r),
   evidence: r.evidence,
-  devices: r.changes.map((c) => ({ kind: KIND.get(c.id) ?? 'plug', to: c.to })),
+  devices: r.changes.map((c) => ({ kind: deviceOf(c.id)?.kind ?? 'plug', to: c.to })),
   fenced: r.excluded.filter((x) => x.reason === 'protected').length,
 });
 

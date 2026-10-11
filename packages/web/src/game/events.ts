@@ -10,6 +10,7 @@ export type GameEvent =
   | 'summoned'
   | 'cycle'
   | 'shared'
+  | 'homebuilt'
   | 'boss'
   | `bench:${string}`
   | `case:${string}`;

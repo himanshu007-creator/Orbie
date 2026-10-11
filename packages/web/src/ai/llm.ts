@@ -1,5 +1,5 @@
 import { drained, noteEnergy, type Energy } from './energy.ts';
-import type { GroqTool } from './compact.ts';
+import type { ChatTool } from './compact.ts';
 
 export interface Msg {
   role: 'system' | 'user' | 'assistant' | 'tool';
@@ -11,7 +11,7 @@ export interface LlmOptions {
   json?: boolean;
   retry?: boolean;
 }
-export type Llm = (messages: Msg[], tools?: GroqTool[], options?: LlmOptions) => Promise<Msg>;
+export type Llm = (messages: Msg[], tools?: ChatTool[], options?: LlmOptions) => Promise<Msg>;
 
 export class RateLimited extends Error {
   constructor() {
@@ -26,13 +26,12 @@ interface Reply {
   error?: string | { message?: string };
 }
 
-export const aiAvailable = () =>
+export const aiStatus = () =>
   fetch('/api/status')
-    .then((r) => r.json() as Promise<{ ai: boolean }>)
-    .then((s) => s.ai)
-    .catch(() => false);
+    .then((r) => r.json() as Promise<{ ai: boolean; stt: boolean }>)
+    .catch(() => ({ ai: false, stt: false }));
 
-/** One Groq chat call through our server. A rejected request is retried once on the fallback model. */
+/** One chat call through our server. A rejected request is retried once on the fallback model. */
 export const httpLlm: Llm = async (messages, tools, options = {}) => {
   const res = await fetch('/api/llm', {
     method: 'POST',

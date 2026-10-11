@@ -1,20 +1,25 @@
 import { toast } from 'sonner';
-import type { Call, ChaosName, Receipt, Reply, ToolName, ToolOut } from '@receipts/core';
+import type { Call, ChaosName, HomeDraft, Receipt, Reply, ToolName, ToolOut } from '@receipts/core';
 import type { Session } from '../client/session.ts';
 import type { Bus, GameEvent } from '../game/events.ts';
 import { createGame } from '../game/profile.ts';
 import type { Chip } from '../ui/Dock.tsx';
 import type { LiveDevice } from '../ui/types.ts';
-import { settings, sfx } from '../ui/sfx.ts';
+import { music, settings, sfx } from '../ui/sfx.ts';
 import type { MascotState } from '../ui/Tally.tsx';
 import { speak } from '../ui/voice.ts';
 import { hasWebGL2 } from '../scene/store.ts';
 import type { GhostPlot } from '../ai/ghostPlot.ts';
+import { applyConfig } from '../scene/layout.ts';
+import { registerDevices } from '../ui/format.ts';
 import { createStore } from './store.ts';
 
-export const SPEAKER_ROOM = 'bedroom';
+/** Where the simulated speaker sits: the bedroom when there is one, otherwise the first room. */
+export const speakerRoom = (config?: HomeDraft) =>
+  (config?.rooms.find((r) => r.id === 'bedroom') ?? config?.rooms[0])?.id ?? 'bedroom';
 
 export interface AppState {
+  config?: HomeDraft;
   devices: LiveDevice[];
   ghostIds: ReadonlySet<string>;
   tape: Receipt[];
@@ -93,7 +98,10 @@ export function createApp(session: Session, bus: Bus) {
   });
 
   // Calm mode and the mute toggle both silence sound; calm also drops confetti.
-  const syncSound = () => (settings.muted = store.get().muted || store.get().calm);
+  const syncSound = () => {
+    settings.muted = store.get().muted || store.get().calm;
+    music.mute(settings.muted);
+  };
   syncSound();
   let idleTimer = 0;
   const mood = (mascot: MascotState) => {
@@ -125,6 +133,7 @@ export function createApp(session: Session, bus: Bus) {
       session.client.call('receipts_timeline', {}),
       session.client.call('ghosts_scan', {}),
     ]);
+    registerDevices(devices);
     store.set((s) => ({
       devices: devices as LiveDevice[],
       ghostIds: new Set(ghosts.map((g) => g.id)),
@@ -156,10 +165,24 @@ export function createApp(session: Session, bus: Bus) {
 
   const publish = (...events: GameEvent[]) => bus.publish(...events);
 
+  /** Loads the active home: its layout for the scene, its devices for names, then the live states. */
+  const loadHome = async () => {
+    const config = await session.home.get();
+    applyConfig(config);
+    store.set({ config });
+    await refresh();
+  };
+
   return {
     store,
     game,
     refresh,
+    loadHome,
+    saveHome: async (config: HomeDraft) => {
+      await session.home.save(config);
+      await loadHome();
+      publish('homebuilt');
+    },
     publish,
     send: (text: string, spoken: boolean) =>
       guard(async () => {
@@ -175,7 +198,9 @@ export function createApp(session: Session, bus: Bus) {
           return;
         }
         const { naive } = store.get();
-        const reply = await (naive && session.naive ? session.naive.say(text) : session.brain.say(text, SPEAKER_ROOM));
+        const reply = await (naive && session.naive
+          ? session.naive.say(text)
+          : session.brain.say(text, speakerRoom(store.get().config)));
         if (!/\b(yes|undo|why|share|ghost)/i.test(text)) store.set({ lastCommand: text });
         await present(reply, spoken);
       }),
@@ -187,7 +212,7 @@ export function createApp(session: Session, bus: Bus) {
           // With a model behind the server the haunting is a plot; without one it is the preset, same code path.
           // zod and the plot schema load only when someone summons a ghost, keeping first load small.
           const { plotGhost, toPlot } = await import('../ai/ghostPlot.ts');
-          const plot = await plotGhost(session.llm);
+          const plot = await plotGhost(session.llm, store.get().devices);
           await session.admin.ghost(toPlot(plot));
           store.set({ story: { title: plot.title, story: plot.story } });
           bus.call({ phase: 'ghost', device: plot.id });
@@ -215,7 +240,7 @@ export function createApp(session: Session, bus: Bus) {
             : d.kind === 'lock'
               ? 'unlock'
               : 'on';
-        await present(await session.brain.command(action, d.name, 'tap', SPEAKER_ROOM), false);
+        await present(await session.brain.command(action, d.name, 'tap', speakerRoom(store.get().config)), false);
       }),
     toggleNaive: () => store.set((s) => ({ naive: !s.naive })),
     closeShare: () => store.set({ sharing: undefined }),

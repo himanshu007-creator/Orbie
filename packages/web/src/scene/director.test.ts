@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DEMO_CONFIG, DEVICES } from '@receipts/core';
 import type { CallInfo } from '../game/events.ts';
+import { registerDevices } from '../ui/format.ts';
 import { RULES, createDirector, targetsOf } from './director.ts';
+import { applyConfig } from './layout.ts';
 import { scene } from './store.ts';
 
 const receipt = (excluded: { id: string; reason: string }[] = []) => ({
@@ -15,6 +18,8 @@ const act = (excluded?: { id: string; reason: string }[]) => ({
 const done = (c: ReturnType<typeof act>): CallInfo => ({ phase: 'done', ...c });
 const beatOf = (c: ReturnType<typeof act>) => RULES.find((r) => r.when(c))?.beat(c);
 
+registerDevices(DEVICES);
+applyConfig(DEMO_CONFIG);
 afterEach(() => vi.useRealTimers());
 
 describe('camera director', () => {

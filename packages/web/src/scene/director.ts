@@ -1,12 +1,12 @@
 import type { ToolName, ToolOut } from '@receipts/core';
 import type { CallInfo } from '../game/events.ts';
+import { deviceOf } from '../ui/format.ts';
 import { sfx } from '../ui/sfx.ts';
 import { DEVICE_POS, SHOTS, roomOf, type RoomSpec } from './layout.ts';
 import { flyTo, mark, noteInput, scene, type MarkTone, type SceneState } from './store.ts';
-import { DEVICES } from '@receipts/core';
 
 const USER_WINS_MS = 3000;
-const roomIdOf = (id: string) => DEVICES.find((d) => d.id === id)?.room;
+const roomIdOf = (id: string) => deviceOf(id)?.room;
 
 /** What the camera should do for one thing that happened. Data, so a new beat is one more row. */
 interface Beat {

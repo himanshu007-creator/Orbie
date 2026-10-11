@@ -55,6 +55,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'ghost', on: 'cycle', xp: 100, stamp: 'GHOSTBUSTED', label: 'Spotted a ghost cycle' },
   { id: 'share', on: 'shared', xp: 40, stamp: 'SHOW & TELL', label: 'Shared a redacted receipt' },
   ...CASES.map((c) => ({ id: c.id, on: `case:${c.id}` as const, xp: 150, label: `Cleared case: ${c.title}` })),
+  { id: 'builder', on: 'homebuilt', xp: 50, stamp: 'HOME BUILDER', label: 'Built your own home' },
   { id: 'boss', on: 'boss', xp: 0, stamp: 'BOSS RUSH', label: 'Cleared every bench level' },
 ];
 
@@ -115,6 +116,7 @@ const JUICE: Partial<Record<GameEvent, Juice>> = {
   undone: { sfx: 'ding' },
   confirmed: { sfx: 'ding', haptic: 20 },
   shared: { sfx: 'ding' },
+  homebuilt: { sfx: 'levelUp', confetti: true, mascot: 'happy' },
 };
 
 export const juiceFor = (e: GameEvent): Juice | undefined =>

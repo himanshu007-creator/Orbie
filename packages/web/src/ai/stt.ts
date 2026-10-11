@@ -9,7 +9,7 @@ export interface RecorderCallbacks extends ListenerCallbacks {
 const MIMES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
 const MIN_BYTES = 1500;
 
-/** Same shape as the Web Speech listener, but audio goes to our server, which forwards it to Groq Whisper. */
+/** Same shape as the Web Speech listener, but audio goes to our server, which forwards it to the speech-to-text provider. */
 export function createRecorder(cb: RecorderCallbacks) {
   let recorder: MediaRecorder | undefined;
   const supported = !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined';

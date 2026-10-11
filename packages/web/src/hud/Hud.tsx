@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { Session } from '../client/session.ts';
 import type { Bus } from '../game/events.ts';
 import { scene, useScene } from '../scene/store.ts';
-import { SPEAKER_ROOM, type App, type AppState } from '../state/app.ts';
+import { speakerRoom, type App, type AppState } from '../state/app.ts';
 import { useStore } from '../state/store.ts';
 import { ConfirmCard } from '../ui/Confirm.tsx';
 import { Credits, Shortcuts } from '../ui/Dialogs.tsx';
@@ -45,6 +45,7 @@ export function Hud({ app, session, bus, shared, onCloseShared }: Props) {
   const muted = use((x) => x.muted);
   const calm = use((x) => x.calm);
   const view = use((x) => x.view);
+  const config = use((x) => x.config);
   const sharing = use((x) => x.sharing);
   const draft = use((x) => x.draft);
   const xp = useStore(app.game, (g) => g.xp);
@@ -119,7 +120,7 @@ export function Hud({ app, session, bus, shared, onCloseShared }: Props) {
               <FloorPlan
                 devices={devices}
                 ghostIds={ghostIds}
-                room={SPEAKER_ROOM}
+                room={speakerRoom(config)}
                 tape={tape}
                 freshId={freshId}
                 busy={busy}
@@ -155,7 +156,7 @@ export function Hud({ app, session, bus, shared, onCloseShared }: Props) {
         chips={chips}
         busy={busy}
         draft={draft}
-        serverStt={!!session.llm}
+        serverStt={!!session.stt}
         onSend={app.send}
         onListening={setListening}
       />

@@ -3,9 +3,12 @@ import { interpolateRgb } from 'd3-interpolate';
 import { scaleLinear } from 'd3-scale';
 import { select } from 'd3-selection';
 import 'd3-transition';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { Receipt } from '@receipts/core';
+import { DEVICE_POS, ROOMS } from '../scene/layout.ts';
+import { useScene } from '../scene/store.ts';
 import { isOn } from './format.ts';
+import { styleOf } from '@receipts/core';
 import type { LiveDevice } from './types.ts';
 
 interface Room {
@@ -15,37 +18,50 @@ interface Room {
   w: number;
   h: number;
 }
-const ROOMS: Room[] = [
-  { id: 'living', x: 20, y: 20, w: 400, h: 250 },
-  { id: 'bedroom', x: 440, y: 20, w: 380, h: 250 },
-  { id: 'hallway', x: 20, y: 290, w: 260, h: 250 },
-  { id: 'kitchen', x: 300, y: 290, w: 260, h: 250 },
-  { id: 'basement', x: 580, y: 290, w: 240, h: 250 },
-];
-const POS: Record<string, [number, number]> = {
-  'light.lr_ceiling': [200, 100],
-  'light.lr_lamp': [75, 205],
-  'plug.lr_tv': [340, 205],
-  'plug.lr_heater': [350, 90],
-  'light.br_ceiling': [610, 100],
-  'light.br_bedside': [500, 205],
-  'light.hall_lamp': [150, 360],
-  'lock.front': [85, 470],
-  'climate.hall': [220, 470],
-  'light.k_strip': [430, 370],
-  'plug.k_coffee': [490, 480],
-  'light.bs_main': [700, 365],
-  'plug.bs_grow': [650, 470],
-  'plug.bs_freezer': [775, 470],
-};
-const SPEAKER: [number, number] = [725, 200];
+interface Plan {
+  rooms: Room[];
+  pos: Record<string, [number, number]>;
+  speaker: [number, number];
+}
+
+const W = 840;
+const H = 560;
+const PAD = 24;
+
+// The 2D plan is the 3D layout seen from above, scaled to fit, so both views always show the same home.
+function planOf(speakerRoom: string): Plan {
+  if (!ROOMS.length) return { rooms: [], pos: {}, speaker: [W / 2, H / 2] };
+  const xs = ROOMS.flatMap((r) => [r.center[0] - r.size[0] / 2, r.center[0] + r.size[0] / 2]);
+  const zs = ROOMS.flatMap((r) => [r.center[2] - r.size[1] / 2, r.center[2] + r.size[1] / 2]);
+  const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+  const k = Math.min((W - 2 * PAD) / (x1 - x0), (H - 2 * PAD) / (z1 - z0));
+  const px = (x: number) => W / 2 + (x - (x0 + x1) / 2) * k;
+  const py = (z: number) => H / 2 + (z - (z0 + z1) / 2) * k;
+  const rooms = ROOMS.map((r) => ({
+    id: r.id,
+    x: px(r.center[0] - r.size[0] / 2),
+    y: py(r.center[2] - r.size[1] / 2),
+    w: r.size[0] * k,
+    h: r.size[1] * k,
+  }));
+  const home = rooms.find((r) => r.id === speakerRoom) ?? rooms[0]!;
+  return {
+    rooms,
+    // Wall-mounted devices sit a little inside the room so their labels clear its title.
+    pos: Object.fromEntries(
+      Object.entries(DEVICE_POS).map(([id, [x, , z]]) => [id, [px(x), py(z) + 16] as [number, number]]),
+    ),
+    speaker: [home.x + home.w * 0.75, home.y + home.h * 0.7],
+  };
+}
 const ICON: Record<string, string> = {
   light: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.5 1 1.2 1 2.1h5c0-.9.3-1.6 1-2.1A6 6 0 0 0 12 3z',
   plug: 'M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5',
   lock: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z',
   climate: 'M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z',
 };
-const short = (name: string) => name.replace(/^(Living room|Bedroom|Hallway|Kitchen|Basement) /i, '');
+// "Living room lamp" in the Living room reads better as "lamp".
+const short = (name: string, room: string) => name.replace(new RegExp(`^${room.replace(/_/g, ' ')} `, 'i'), '');
 const calm = () => document.documentElement.dataset.calm === 'true';
 const ms = (n: number) => (calm() ? 0 : n);
 
@@ -63,6 +79,8 @@ interface Props {
 // React owns the structure and accessibility; d3 owns the motion (ripples, voice arcs, heat) and the colour scale.
 export default function FloorPlan({ devices, ghostIds, room, tape, freshId, busy, onTap, onWhy }: Props) {
   const svg = useRef<SVGSVGElement>(null);
+  const version = useScene((s) => s.layoutVersion);
+  const plan = useMemo(() => planOf(room), [version, room]);
   const seen = useRef(new Map<string, string>());
   const press = useRef({ timer: 0, held: false });
 
@@ -72,7 +90,7 @@ export default function FloorPlan({ devices, ghostIds, room, tape, freshId, busy
     for (const d of devices) {
       const before = seen.current.get(d.id);
       seen.current.set(d.id, d.state);
-      const at = POS[d.id];
+      const at = plan.pos[d.id];
       if (before === undefined || before === d.state || !at) continue;
       fx.append('circle')
         .attr('class', `fp-ripple ${ghostIds.has(d.id) ? 'ghost' : isOn(d.state) ? 'on' : 'off'}`)
@@ -94,7 +112,7 @@ export default function FloorPlan({ devices, ghostIds, room, tape, freshId, busy
     if (!latest || latest.id !== freshId || latest.kind === 'observed') return;
     const fx = select(svg.current).select<SVGGElement>('.fp-fx');
     const arc = (to: [number, number], fenced: boolean, delay: number) => {
-      const [sx, sy] = SPEAKER;
+      const [sx, sy] = plan.speaker;
       const end: [number, number] = fenced ? [sx + (to[0] - sx) * 0.82, sy + (to[1] - sy) * 0.82] : to;
       const path = fx
         .append('path')
@@ -130,10 +148,10 @@ export default function FloorPlan({ devices, ghostIds, room, tape, freshId, busy
           .style('opacity', 0)
           .remove();
     };
-    latest.changes.forEach((c, i) => POS[c.id] && arc(POS[c.id]!, false, i * 90));
+    latest.changes.forEach((c, i) => plan.pos[c.id] && arc(plan.pos[c.id]!, false, i * 90));
     latest.excluded
       .filter((x) => x.reason === 'protected')
-      .forEach((x, i) => POS[x.id] && arc(POS[x.id]!, true, 200 + i * 90));
+      .forEach((x, i) => plan.pos[x.id] && arc(plan.pos[x.id]!, true, 200 + i * 90));
   }, [latest, freshId]);
 
   // Heat: rooms with more recorded activity glow more violet. A linear scale maps counts to a colour.
@@ -186,7 +204,7 @@ export default function FloorPlan({ devices, ghostIds, room, tape, freshId, busy
         </pattern>
       </defs>
       <rect width="840" height="560" fill="url(#fp-grid)" opacity="0.6" />
-      {ROOMS.map((r) => (
+      {plan.rooms.map((r) => (
         <g key={r.id} className="fp-room" data-active={r.id === room}>
           <rect className="fp-room-bg" data-room={r.id} x={r.x} y={r.y} width={r.w} height={r.h} rx="18" />
           <text className="fp-room-label" x={r.x + 18} y={r.y + 30}>
@@ -196,7 +214,7 @@ export default function FloorPlan({ devices, ghostIds, room, tape, freshId, busy
       ))}
       <g
         className="fp-speaker"
-        transform={`translate(${SPEAKER[0]} ${SPEAKER[1]})`}
+        transform={`translate(${plan.speaker[0]} ${plan.speaker[1]})`}
         data-active={busy}
         aria-label="Speaker in the bedroom"
         role="img"
@@ -208,9 +226,10 @@ export default function FloorPlan({ devices, ghostIds, room, tape, freshId, busy
       </g>
       <g className="fp-fx" aria-hidden />
       {devices.map((d) => {
-        const at = POS[d.id];
+        const at = plan.pos[d.id];
         if (!at) return null;
-        const glow = d.id === 'plug.bs_grow' ? 'grow' : d.id === 'plug.bs_freezer' ? 'freezer' : d.kind;
+        const style = styleOf(d);
+        const glow = style === 'grow' || style === 'freezer' ? style : d.kind;
         return (
           <g
             key={d.id}
@@ -239,7 +258,7 @@ export default function FloorPlan({ devices, ghostIds, room, tape, freshId, busy
             <path className="fp-icon" d={ICON[d.kind]} transform="translate(-12 -12)" fill="none" />
             {d.protected && <path className="fp-prot" d="M28 -26l7 3v7c0 5-3 8-7 10-4-2-7-5-7-10v-7z" aria-hidden />}
             <text className="fp-name" y="46">
-              {short(d.name)}
+              {short(d.name, d.room)}
             </text>
             <text className="fp-state" y="60">
               {d.state}

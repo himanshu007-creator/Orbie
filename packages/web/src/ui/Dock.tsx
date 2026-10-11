@@ -22,7 +22,7 @@ export function Dock({
   chips: Chip[];
   busy: boolean;
   draft?: { text: string; n: number };
-  /** True when the server has a Groq key, so speech goes to Whisper instead of the browser's own recogniser. */
+  /** True when the server can transcribe, so speech goes to it instead of the browser's own recogniser. */
   serverStt: boolean;
   onSend(text: string, spoken: boolean): void;
   onListening(on: boolean): void;

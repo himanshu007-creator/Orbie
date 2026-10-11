@@ -26,7 +26,17 @@ function Barcode({ hash }: { hash: string }) {
   );
 }
 
-export function ReceiptCard({ r, fresh, chainOk }: { r: Receipt; fresh?: boolean; chainOk?: boolean }) {
+export function ReceiptCard({
+  r,
+  fresh,
+  chainOk,
+  names = nameOf,
+}: {
+  r: Receipt;
+  fresh?: boolean;
+  chainOk?: boolean;
+  names?: (id: string) => string;
+}) {
   const fenced = r.excluded.filter((x) => x.reason === 'protected');
   const skipped = r.excluded.length - fenced.length;
   const stamp = stampFor(r);
@@ -62,7 +72,7 @@ export function ReceiptCard({ r, fresh, chainOk }: { r: Receipt; fresh?: boolean
         <ul className="paper-rows">
           {r.changes.map((c, i) => (
             <li key={c.id} className={fresh ? 'row' : ''} style={{ ['--i' as string]: i }}>
-              <span>{nameOf(c.id)}</span>
+              <span>{names(c.id)}</span>
               <span className="mono">
                 {c.from} → {c.to}
               </span>
@@ -75,7 +85,7 @@ export function ReceiptCard({ r, fresh, chainOk }: { r: Receipt; fresh?: boolean
               style={{ ['--i' as string]: r.changes.length + i }}
             >
               <span>
-                <Hand size={14} aria-hidden /> {nameOf(x.id)}
+                <Hand size={14} aria-hidden /> {names(x.id)}
               </span>
               <span className="mono">FENCED · protected</span>
             </li>
