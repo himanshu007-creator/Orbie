@@ -2,6 +2,14 @@
   "name": "@receipts/bench",
   "version": "1.0.0",
   "type": "module",
+  "main": "dist/scenarios.js",
+  "types": "dist/scenarios.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/scenarios.d.ts",
+      "default": "./dist/scenarios.js"
+    }
+  },
   "scripts": {
     "bench": "tsx src/run.ts"
   },
