@@ -32,6 +32,13 @@ export const Credits = ({ onClose }: { onClose(): void }) => (
         Discord
       </a>
     </p>
+    <p className="dim">
+      Visual inspiration:{' '}
+      <a href="https://bruno-simon.com" target="_blank" rel="noreferrer">
+        Bruno Simon's folio
+      </a>
+      . The 3D house is built from primitives with React Three Fiber; no assets or code were copied.
+    </p>
     <h3>Voice privacy</h3>
     <p className="dim">
       Voice uses your browser's built-in speech recognition. In Chrome and Edge the browser vendor's service transcribes

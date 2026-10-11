@@ -3,13 +3,21 @@ import { Canvas } from '@react-three/fiber';
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
 import { isOn } from '../ui/format.ts';
 import type { LiveDevice } from '../ui/types.ts';
+import { useEffect } from 'react';
+import type { Bus } from '../game/events.ts';
+import CycleRing from './CycleRing.tsx';
 import Device3D from './Device3D.tsx';
+import Dust from './Dust.tsx';
+import McpArcs from './McpArcs.tsx';
+import Poltergeists from './Poltergeist.tsx';
+import Tally3D from './Tally3D.tsx';
+import { createDirector } from './director.ts';
 import { DEVICE_POS, ROOMS, SHOTS, roomOf } from './layout.ts';
 import { PALETTE as P } from './palette.ts';
 import Room from './Room.tsx';
 import { Rig, flyToRoom } from './Rig.tsx';
 import Sky from './Sky.tsx';
-import { degrade, flyTo, scene, useScene } from './store.ts';
+import { degrade, flyTo, noteInput, scene, useScene } from './store.ts';
 
 export interface SceneActions {
   toggle(d: LiveDevice): void;
@@ -51,18 +59,24 @@ function Popover({ devices, actions }: { devices: LiveDevice[]; actions: SceneAc
   );
 }
 
-export default function HouseScene({
-  devices,
-  calm,
-  actions,
-}: {
+interface Props {
   devices: LiveDevice[];
+  ghostIds: ReadonlySet<string>;
   calm: boolean;
   actions: SceneActions;
-}) {
+  bus: Bus;
+}
+
+export default function HouseScene({ devices, ghostIds, calm, actions, bus }: Props) {
   const tier = useScene((s) => s.tier);
   const selected = useScene((s) => s.selected);
   const selectedRoom = devices.find((d) => d.id === selected)?.room;
+
+  // The director turns tool calls into camera moves; any manual input makes it stand down for a few seconds.
+  useEffect(() => {
+    const director = createDirector({ calm: () => calm });
+    return bus.onCall(director.onCall);
+  }, [bus, calm]);
   return (
     <Canvas
       className="scene3d"
@@ -91,16 +105,25 @@ export default function HouseScene({
       />
       <FocusLight devices={devices} />
       {ROOMS.map((r) => (
-        <Room key={r.id} room={r} active={r.id === selectedRoom} onPick={(id) => flyToRoom(id, calm)} />
+        <Room key={r.id} room={r} active={r.id === selectedRoom} onPick={(id) => (noteInput(), flyToRoom(id, calm))} />
       ))}
       {devices.map((d) => (
         <Device3D
           key={d.id}
           device={d}
-          onSelect={(x) => (scene.set({ selected: x.id }), flyTo(SHOTS.device(DEVICE_POS[x.id] ?? [0, 0, 0]), calm))}
+          onSelect={(x) => (
+            noteInput(),
+            scene.set({ selected: x.id }),
+            flyTo(SHOTS.device(DEVICE_POS[x.id] ?? [0, 0, 0]), calm)
+          )}
         />
       ))}
       <Popover devices={devices} actions={actions} />
+      <Tally3D />
+      <McpArcs />
+      <CycleRing />
+      {tier > 0 && !calm && <Poltergeists ids={ghostIds} />}
+      {tier > 0 && !calm && <Dust petals={tier >= 2} />}
       <ContactShadows
         position={[0.5, -3.3, 0.5]}
         scale={26}

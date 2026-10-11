@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Toaster } from 'sonner';
 import type { Session } from './client/session.ts';
 import type { Bus } from './game/events.ts';
+import { scene } from './scene/store.ts';
 import { createApp, SPEAKER_ROOM, type AppState } from './state/app.ts';
 import { useStore } from './state/store.ts';
 import { isLow } from './ai/energy.ts';
@@ -73,6 +74,11 @@ export function App({ session, bus }: { session: Session; bus: Bus }) {
     document.documentElement.dataset.calm = String(calm);
   }, [calm]);
 
+  // Tally in the 3D house acts out whatever mood the UI mascot is in.
+  useEffect(() => {
+    scene.set({ mascot: listening ? 'listening' : sleepy ? 'sleepy' : mascot });
+  }, [listening, sleepy, mascot]);
+
   // Pausing the aurora while the tab is hidden saves battery; the CSS honours data-paused.
   useEffect(() => {
     const on = () => setHidden(document.hidden);
@@ -116,7 +122,9 @@ export function App({ session, bus }: { session: Session; bus: Bus }) {
         >
           <HouseScene
             devices={devices}
+            ghostIds={ghostIds}
             calm={calm}
+            bus={bus}
             actions={{
               toggle: app.tap,
               why: (d) => void app.send(`why did the ${d.name} change?`, false),
