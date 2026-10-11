@@ -1,7 +1,7 @@
 import { Clock } from './clock.ts';
 import { copy, type Tone } from './copy.ts';
 import { scanGhosts } from './ghosts.ts';
-import { Home, type Observed } from './home.ts';
+import { Home, type HomeLike, type Observed } from './home.ts';
 import { Ledger, type Draft } from './ledger.ts';
 import { evaluate, verdictOf, type Draft2 } from './policy.ts';
 import { resolve } from './resolver.ts';
@@ -61,16 +61,29 @@ export class Engine {
   private plans = new Map<string, StoredPlan>();
   readonly say;
   constructor(
-    readonly home: Home,
+    public home: HomeLike,
     readonly ledger: Ledger,
     readonly clock: Clock,
     private secret: string,
     tone: Tone,
   ) {
     this.say = copy(tone);
-    home.subscribe((c) => {
+    this.watch();
+  }
+
+  private unwatch: () => void = () => {};
+  private watch() {
+    this.unwatch();
+    this.unwatch = this.home.subscribe((c) => {
       if (c.source.actor !== 'voice_agent') void this.ledger.append(observed(c));
     });
+  }
+
+  /** Swaps in a different home. Pending plans are dropped; the ledger stays, so old receipts still verify. */
+  setHome(home: HomeLike) {
+    this.home = home;
+    this.plans.clear();
+    this.watch();
   }
 
   nameOf = (id: string) => this.home.devices.find((d) => d.id === id)?.name ?? id;
@@ -141,16 +154,21 @@ export class Engine {
       };
     if (p.verdict === 'collapse')
       return { collapsed: true, receipt: this.ledger.items.findLast((r) => r.kind === 'action')! };
-    const changes = p.changes.map((c) => ({
-      id: c.device.id,
-      from: this.home.state.get(c.device.id)!,
-      to: this.home.set(c.device.id, c.to, { actor: 'voice_agent', ref: AGENT }),
-    }));
+    // In preview mode (a real home with nothing armed) the plan runs and is recorded, but no device is touched. The
+    // receipt says so: it carries the intended change, evidence C, and the dry flag.
+    const dry = this.home.dry === true;
+    const changes = [];
+    for (const c of p.changes) {
+      const from = this.home.state.get(c.device.id)!;
+      const to = await this.home.set(c.device.id, c.to, { actor: 'voice_agent', ref: AGENT });
+      changes.push({ id: c.device.id, from, to: dry ? c.to : to });
+    }
     const receipt = await this.ledger.append({
       ...base,
       kind: 'action',
       changes,
-      evidence: changes.every((c, i) => c.to === p.changes[i]!.to) ? 'A' : 'C',
+      evidence: !dry && changes.every((c, i) => c.to === p.changes[i]!.to) ? 'A' : 'C',
+      ...(dry ? { dry: true } : {}),
     });
     return { receipt, collapsed: false };
   }
@@ -161,7 +179,7 @@ export class Engine {
     const undone = new Set(items.filter((r) => r.kind === 'undo').map((r) => r.linkedTo));
     const target = receiptId
       ? items.find((r) => r.id === receiptId)
-      : items.findLast((r) => r.kind === 'action' && !undone.has(r.id));
+      : items.findLast((r) => r.kind === 'action' && !r.dry && !undone.has(r.id));
     if (!target) return { conflicts: [] };
     if (target.kind !== 'action' || undone.has(target.id))
       throw new Error(`Receipt ${target.id} is not an action that can be undone`);
@@ -169,11 +187,14 @@ export class Engine {
       .filter((c) => this.home.state.get(c.id) !== c.to)
       .map((c) => ({ id: c.id, expected: c.to, actual: this.home.state.get(c.id)! }));
     if (conflicts.length) return { target, conflicts };
-    const changes = target.changes.map((c) => ({
-      id: c.id,
-      from: c.to,
-      to: this.home.set(c.id, c.from, { actor: 'voice_agent', ref: AGENT }),
-    }));
+    const changes = [];
+    for (const c of target.changes) {
+      changes.push({
+        id: c.id,
+        from: c.to,
+        to: await this.home.set(c.id, c.from, { actor: 'voice_agent', ref: AGENT }),
+      });
+    }
     const receipt = await this.ledger.append({
       kind: 'undo',
       actor: 'voice_agent',
@@ -218,7 +239,7 @@ export class Engine {
 
 export async function createEngine(
   store: Storage = memoryStorage(),
-  o: { clock?: Clock; secret?: string; tone?: Tone; home?: Home } = {},
+  o: { clock?: Clock; secret?: string; tone?: Tone; home?: HomeLike } = {},
 ) {
   const clock = o.clock ?? new Clock();
   return new Engine(

@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "name": "Apartment",
+  "rooms": [
+    { "id": "living", "name": "Living room", "level": 0 },
+    { "id": "kitchen", "name": "Kitchen", "level": 0 },
+    { "id": "bedroom", "name": "Bedroom", "level": 0 },
+    { "id": "hallway", "name": "Hallway", "level": 0 }
+  ],
+  "devices": [
+    {
+      "id": "light.living_ceiling",
+      "name": "Living room light",
+      "kind": "light",
+      "room": "living",
+      "style": "pendant",
+      "initial": "on"
+    },
+    {
+      "id": "light.living_lamp",
+      "name": "Floor lamp",
+      "kind": "light",
+      "room": "living",
+      "style": "lamp",
+      "initial": "on"
+    },
+    { "id": "plug.living_tv", "name": "TV", "kind": "plug", "room": "living", "style": "tv" },
+    {
+      "id": "light.kitchen_strip",
+      "name": "Kitchen strip",
+      "kind": "light",
+      "room": "kitchen",
+      "style": "strip",
+      "initial": "on"
+    },
+    {
+      "id": "plug.kitchen_coffee",
+      "name": "Coffee maker",
+      "kind": "plug",
+      "room": "kitchen",
+      "style": "coffee",
+      "aliases": ["coffee"],
+      "caps": ["brew"]
+    },
+    {
+      "id": "plug.kitchen_fridge",
+      "name": "Freezer",
+      "kind": "plug",
+      "room": "kitchen",
+      "style": "freezer",
+      "protected": true,
+      "initial": "on"
+    },
+    {
+      "id": "light.bedroom_ceiling",
+      "name": "Bedroom light",
+      "kind": "light",
+      "room": "bedroom",
+      "style": "pendant",
+      "initial": "on"
+    },
+    {
+      "id": "light.bedroom_bedside",
+      "name": "Bedside lamp",
+      "kind": "light",
+      "room": "bedroom",
+      "style": "table",
+      "initial": "on"
+    },
+    {
+      "id": "lock.hallway_front",
+      "name": "Front door",
+      "kind": "lock",
+      "room": "hallway",
+      "style": "lock",
+      "initial": "locked"
+    },
+    {
+      "id": "climate.hallway_thermostat",
+      "name": "Thermostat",
+      "kind": "climate",
+      "room": "hallway",
+      "style": "dial",
+      "initial": "on"
+    }
+  ]
+}

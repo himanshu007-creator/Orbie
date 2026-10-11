@@ -1,4 +1,4 @@
-import type { Home } from './home.ts';
+import type { HomeLike } from './home.ts';
 import type { Power } from './schemas.ts';
 import type { Reply } from './brain.ts';
 
@@ -11,7 +11,7 @@ const words = (s: string) =>
 
 // The assistant this project argues against: matches any shared word, ignores rooms and protection,
 // keeps no record, and answers every "why" with the same line.
-export function createNaive(home: Home) {
+export function createNaive(home: HomeLike) {
   return {
     async say(utterance: string): Promise<Reply> {
       const w = words(utterance);

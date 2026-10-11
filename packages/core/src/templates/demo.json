@@ -1,0 +1,196 @@
+{
+  "version": 1,
+  "name": "Demo apartment",
+  "rooms": [
+    {
+      "id": "living",
+      "name": "Living room",
+      "level": 0,
+      "box": {
+        "center": [-3, 0, -2],
+        "size": [5, 4],
+        "walls": ["back", "left"]
+      }
+    },
+    {
+      "id": "bedroom",
+      "name": "Bedroom",
+      "level": 0,
+      "box": {
+        "center": [2.5, 0, -2],
+        "size": [4, 4],
+        "walls": ["back", "right"]
+      }
+    },
+    {
+      "id": "hallway",
+      "name": "Hallway",
+      "level": 0,
+      "box": {
+        "center": [-3, 0, 2.5],
+        "size": [3.5, 3],
+        "walls": ["left"]
+      }
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "level": 0,
+      "box": {
+        "center": [0.5, 0, 2.5],
+        "size": [3.5, 3],
+        "walls": ["back"]
+      }
+    },
+    {
+      "id": "basement",
+      "name": "Basement",
+      "level": -1,
+      "box": {
+        "center": [4, -2.4, 2.5],
+        "size": [3.5, 3],
+        "walls": ["back", "right"]
+      }
+    }
+  ],
+  "devices": [
+    {
+      "id": "light.lr_ceiling",
+      "name": "Living room ceiling light",
+      "aliases": ["living ceiling"],
+      "kind": "light",
+      "room": "living",
+      "initial": "on",
+      "style": "pendant",
+      "at": [-3, 0, -2]
+    },
+    {
+      "id": "light.lr_lamp",
+      "name": "Living room lamp",
+      "kind": "light",
+      "room": "living",
+      "initial": "on",
+      "style": "lamp",
+      "at": [-4.8, 0, -0.8]
+    },
+    {
+      "id": "plug.lr_tv",
+      "name": "TV",
+      "aliases": ["television"],
+      "kind": "plug",
+      "room": "living",
+      "style": "tv",
+      "at": [-3, 0, -3.6]
+    },
+    {
+      "id": "plug.lr_heater",
+      "name": "Space heater",
+      "aliases": ["heater"],
+      "kind": "plug",
+      "room": "living",
+      "style": "heater",
+      "at": [-1.2, 0, -3.3]
+    },
+    {
+      "id": "light.br_ceiling",
+      "name": "Bedroom ceiling light",
+      "aliases": ["bedroom ceiling"],
+      "kind": "light",
+      "room": "bedroom",
+      "initial": "on",
+      "style": "pendant",
+      "at": [2.5, 0, -2]
+    },
+    {
+      "id": "light.br_bedside",
+      "name": "Bedside lamp",
+      "aliases": ["bedside"],
+      "kind": "light",
+      "room": "bedroom",
+      "initial": "on",
+      "style": "table",
+      "at": [3.9, 0, -3.3]
+    },
+    {
+      "id": "light.hall_lamp",
+      "name": "Hallway lamp",
+      "aliases": ["hall lamp"],
+      "kind": "light",
+      "room": "hallway",
+      "initial": "on",
+      "style": "lamp",
+      "at": [-4.3, 0, 1.9]
+    },
+    {
+      "id": "light.k_strip",
+      "name": "Kitchen light strip",
+      "aliases": ["kitchen strip"],
+      "kind": "light",
+      "room": "kitchen",
+      "initial": "on",
+      "style": "strip",
+      "at": [0.5, 0, 1.08]
+    },
+    {
+      "id": "plug.k_coffee",
+      "name": "Coffee maker",
+      "aliases": ["coffee", "coffee machine"],
+      "kind": "plug",
+      "room": "kitchen",
+      "caps": ["brew"],
+      "style": "coffee",
+      "at": [1.7, 0, 1.5]
+    },
+    {
+      "id": "light.bs_main",
+      "name": "Basement light",
+      "aliases": ["basement main"],
+      "kind": "light",
+      "room": "basement",
+      "initial": "on",
+      "style": "pendant",
+      "at": [4, -2.4, 2.5]
+    },
+    {
+      "id": "plug.bs_grow",
+      "name": "Grow lights",
+      "aliases": ["grow plug"],
+      "kind": "plug",
+      "room": "basement",
+      "protected": true,
+      "initial": "on",
+      "style": "grow",
+      "at": [3.3, -2.4, 1.6]
+    },
+    {
+      "id": "plug.bs_freezer",
+      "name": "Freezer",
+      "kind": "plug",
+      "room": "basement",
+      "protected": true,
+      "initial": "on",
+      "style": "freezer",
+      "at": [5.1, -2.4, 3.3]
+    },
+    {
+      "id": "lock.front",
+      "name": "Front door lock",
+      "aliases": ["front door", "door"],
+      "kind": "lock",
+      "room": "hallway",
+      "initial": "locked",
+      "style": "lock",
+      "at": [-4.62, 0, 3.2]
+    },
+    {
+      "id": "climate.hall",
+      "name": "Hallway thermostat",
+      "aliases": ["thermostat"],
+      "kind": "climate",
+      "room": "hallway",
+      "initial": "on",
+      "style": "dial",
+      "at": [-3, 0, 1.12]
+    }
+  ]
+}

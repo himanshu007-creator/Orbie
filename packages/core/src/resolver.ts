@@ -18,7 +18,9 @@ export function resolve(devices: Device[], text: string, room?: string) {
   const wholeHouse = w.some((x) => EVERYTHING.has(x));
   // "all lights" is still a group request, so only a bare "everything" may reach plugs.
   const everything = wholeHouse && !kind;
-  const scope = wholeHouse ? undefined : (devices.find((d) => w.includes(d.room))?.room ?? room);
+  // Room ids may be several words joined by underscores ("master_bedroom"), so every part has to be spoken.
+  const spoken = (id: string) => id.split('_').every((x) => w.includes(x));
+  const scope = wholeHouse ? undefined : (devices.find((d) => spoken(d.room))?.room ?? room);
   const loose = devices.filter((d) =>
     everything ? d.kind !== 'lock' : d.kind === kind || words(d.name).some((x) => w.includes(x)),
   );

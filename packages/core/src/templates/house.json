@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "name": "House with basement",
+  "rooms": [
+    { "id": "living", "name": "Living room", "level": 0 },
+    { "id": "kitchen", "name": "Kitchen", "level": 0 },
+    { "id": "bedroom", "name": "Bedroom", "level": 0 },
+    { "id": "office", "name": "Office", "level": 0 },
+    { "id": "garage", "name": "Garage", "level": 0 },
+    { "id": "basement", "name": "Basement", "level": -1 }
+  ],
+  "devices": [
+    {
+      "id": "light.living_ceiling",
+      "name": "Living room light",
+      "kind": "light",
+      "room": "living",
+      "style": "pendant",
+      "initial": "on"
+    },
+    { "id": "plug.living_heater", "name": "Space heater", "kind": "plug", "room": "living", "style": "heater" },
+    {
+      "id": "light.kitchen_strip",
+      "name": "Kitchen strip",
+      "kind": "light",
+      "room": "kitchen",
+      "style": "strip",
+      "initial": "on"
+    },
+    {
+      "id": "plug.kitchen_coffee",
+      "name": "Coffee maker",
+      "kind": "plug",
+      "room": "kitchen",
+      "style": "coffee",
+      "aliases": ["coffee"],
+      "caps": ["brew"]
+    },
+    {
+      "id": "light.bedroom_bedside",
+      "name": "Bedside lamp",
+      "kind": "light",
+      "room": "bedroom",
+      "style": "table",
+      "initial": "on"
+    },
+    {
+      "id": "light.office_desk",
+      "name": "Desk lamp",
+      "kind": "light",
+      "room": "office",
+      "style": "lamp",
+      "initial": "on"
+    },
+    {
+      "id": "lock.garage_door",
+      "name": "Garage door",
+      "kind": "lock",
+      "room": "garage",
+      "style": "lock",
+      "initial": "locked"
+    },
+    {
+      "id": "plug.basement_freezer",
+      "name": "Chest freezer",
+      "kind": "plug",
+      "room": "basement",
+      "style": "freezer",
+      "protected": true,
+      "initial": "on"
+    },
+    {
+      "id": "plug.basement_grow",
+      "name": "Grow lights",
+      "kind": "plug",
+      "room": "basement",
+      "style": "grow",
+      "protected": true,
+      "initial": "on"
+    }
+  ]
+}

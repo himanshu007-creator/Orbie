@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "name": "Studio",
+  "rooms": [
+    { "id": "studio", "name": "Studio", "level": 0 },
+    { "id": "bathroom", "name": "Bathroom", "level": 0 }
+  ],
+  "devices": [
+    {
+      "id": "light.studio_ceiling",
+      "name": "Ceiling light",
+      "kind": "light",
+      "room": "studio",
+      "style": "pendant",
+      "initial": "on"
+    },
+    {
+      "id": "light.studio_lamp",
+      "name": "Reading lamp",
+      "kind": "light",
+      "room": "studio",
+      "style": "lamp",
+      "initial": "on"
+    },
+    { "id": "plug.studio_tv", "name": "TV", "kind": "plug", "room": "studio", "style": "tv" },
+    {
+      "id": "lock.studio_door",
+      "name": "Front door",
+      "kind": "lock",
+      "room": "studio",
+      "style": "lock",
+      "initial": "locked"
+    },
+    { "id": "light.bathroom_light", "name": "Bathroom light", "kind": "light", "room": "bathroom", "style": "sconce" }
+  ]
+}
