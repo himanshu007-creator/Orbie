@@ -8,6 +8,7 @@ import type { LiveDevice } from '../ui/types.ts';
 import { settings, sfx } from '../ui/sfx.ts';
 import type { MascotState } from '../ui/Tally.tsx';
 import { speak } from '../ui/voice.ts';
+import { hasWebGL2 } from '../scene/store.ts';
 import { createStore } from './store.ts';
 
 export const SPEAKER_ROOM = 'bedroom';
@@ -26,6 +27,8 @@ export interface AppState {
   muted: boolean;
   calm: boolean;
   naive: boolean;
+  /** 3D diorama or the 2D floor plan. The 2D plan is also the fallback without WebGL2 and in Calm mode. */
+  view: '3d' | '2d';
   sharing?: Receipt;
   lastCommand?: string;
   /** Text a case hint put in the input box; `n` makes repeats of the same text count as new. */
@@ -80,6 +83,7 @@ export function createApp(session: Session, bus: Bus) {
     muted: false,
     calm: matchMedia('(prefers-reduced-motion: reduce)').matches,
     naive: false,
+    view: hasWebGL2() && !matchMedia('(prefers-reduced-motion: reduce)').matches ? '3d' : '2d',
   });
 
   // Calm mode and the mute toggle both silence sound; calm also drops confetti.
@@ -178,7 +182,26 @@ export function createApp(session: Session, bus: Bus) {
       }),
     fill: (text: string) => store.set((s) => ({ draft: { text, n: (s.draft?.n ?? 0) + 1 } })),
     toggleMuted: () => (store.set((s) => ({ muted: !s.muted })), syncSound()),
-    toggleCalm: () => (store.set((s) => ({ calm: !s.calm })), syncSound()),
+    toggleCalm: () => {
+      store.set((s) => ({ calm: !s.calm, view: s.calm ? s.view : '2d' }));
+      syncSound();
+    },
+    setView: (view: AppState['view']) => store.set({ view }),
+    // A tap is still a command: it goes through plan and act, so it makes a receipt like speech would.
+    tap: (d: LiveDevice) =>
+      guard(async () => {
+        sfx.tap();
+        store.set({ said: `tap: ${d.name}` });
+        const action =
+          d.state === 'on' || d.state === 'unlocked'
+            ? d.kind === 'lock'
+              ? 'lock'
+              : 'off'
+            : d.kind === 'lock'
+              ? 'unlock'
+              : 'on';
+        await present(await session.brain.command(action, d.name, 'tap', SPEAKER_ROOM), false);
+      }),
     toggleNaive: () => store.set((s) => ({ naive: !s.naive })),
     closeShare: () => store.set({ sharing: undefined }),
   };

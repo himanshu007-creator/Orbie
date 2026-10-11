@@ -1,0 +1,18 @@
+export const PALETTE = {
+  sky: { top: '#1B1033', mid: '#6A3FA0', horizon: '#E0709A' },
+  night: { top: '#0B0814', mid: '#2A1B52', horizon: '#5B2F7A' },
+  fog: '#4A2E78',
+  floor: '#E39A86',
+  basementFloor: '#9C6676',
+  wall: '#CDB8FF',
+  trim: '#8E6FD8',
+  lamp: '#FFB84D',
+  tv: '#6FA8FF',
+  grow: '#E85BB0',
+  freezer: '#6FE3FF',
+  heater: '#FF7A3D',
+  locked: '#FF4D5E',
+  unlocked: '#5BE6A8',
+  ghost: '#EDE4FF',
+  shield: '#9B6BFF',
+} as const;

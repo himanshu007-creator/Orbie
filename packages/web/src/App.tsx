@@ -1,4 +1,4 @@
-import { BookMarked, CircleHelp, Info, Moon, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { BookMarked, Box, CircleHelp, Info, Map as MapIcon, Moon, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Toaster } from 'sonner';
 import type { Session } from './client/session.ts';
@@ -23,6 +23,7 @@ const StampBook = lazy(() => import('./ui/StampBook.tsx').then((m) => ({ default
 const SwipeReceipt = lazy(() => import('./ui/SwipeReceipt.tsx'));
 const Meter = lazy(() => import('./ui/Meter.tsx'));
 const FloorPlan = lazy(() => import('./ui/FloorPlan.tsx'));
+const HouseScene = lazy(() => import('./scene/HouseScene.tsx'));
 
 type Dialog = 'credits' | 'keys' | 'bench' | 'stamps';
 
@@ -44,6 +45,7 @@ export function App({ session, bus }: { session: Session; bus: Bus }) {
   const naive = use((x) => x.naive);
   const sharing = use((x) => x.sharing);
   const draft = use((x) => x.draft);
+  const view = use((x) => x.view);
   const xp = useStore(app.game, (g) => g.xp);
   const cases = useStore(app.game, (g) => g.cases);
   const stamps = useStore(app.game, (g) => g.stamps);
@@ -90,7 +92,7 @@ export function App({ session, bus }: { session: Session; bus: Bus }) {
   const close = () => setDialog(undefined);
 
   return (
-    <div className="aurora app" data-paused={hidden || calm}>
+    <div className={view === '2d' ? 'aurora app' : 'app'} data-view={view} data-paused={hidden || calm}>
       {splash && (
         <div className="splash" aria-hidden>
           <p>
@@ -99,6 +101,34 @@ export function App({ session, bus }: { session: Session; bus: Bus }) {
         </div>
       )}
       <Toaster theme="dark" position="top-center" />
+      {view === '3d' && (
+        <Suspense
+          fallback={
+            <div className="scene-loading">
+              <Tally state="thinking" size={96} />
+            </div>
+          }
+        >
+          <HouseScene
+            devices={devices}
+            calm={calm}
+            actions={{
+              toggle: app.tap,
+              why: (d) => void app.send(`why did the ${d.name} change?`, false),
+              timeline: () => void app.send('show the tape', false),
+            }}
+          />
+          <ul className="sr" aria-label="Devices">
+            {devices.map((d) => (
+              <li key={d.id}>
+                <button type="button" onClick={() => app.tap(d)}>
+                  {d.name}, {d.state}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Suspense>
+      )}
       <header className="top">
         <button type="button" className="tally-btn" onClick={() => setDialog('credits')} aria-label="About Tally">
           <Tally state={listening ? 'listening' : mascot} size={56} />
@@ -127,6 +157,15 @@ export function App({ session, bus }: { session: Session; bus: Bus }) {
         >
           {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
         </button>
+        <button
+          type="button"
+          className="btn quiet"
+          onClick={() => app.setView(view === '3d' ? '2d' : '3d')}
+          aria-label={view === '3d' ? 'Switch to the 2D floor plan' : 'Switch to the 3D house'}
+        >
+          {view === '3d' ? <MapIcon size={16} aria-hidden /> : <Box size={16} aria-hidden />}{' '}
+          {view === '3d' ? '2D' : '3D'}
+        </button>
         <button type="button" className="btn quiet" aria-pressed={calm} onClick={app.toggleCalm}>
           <Moon size={16} aria-hidden /> Calm
         </button>
@@ -154,20 +193,22 @@ export function App({ session, bus }: { session: Session; bus: Bus }) {
             )}
             {tools && <p className="tools mono">via MCP: {tools}</p>}
           </div>
-          <Suspense fallback={<div className="skeleton plan-skel" />}>
-            <FloorPlan
-              devices={devices}
-              ghostIds={ghostIds}
-              room={SPEAKER_ROOM}
-              tape={tape}
-              freshId={freshId}
-              busy={busy}
-              onTap={(d) =>
-                app.send(`turn ${d.state === 'on' || d.state === 'unlocked' ? 'off' : 'on'} the ${d.name}`, false)
-              }
-              onWhy={(d) => app.send(`why did the ${d.name} change?`, false)}
-            />
-          </Suspense>
+          {view === '2d' && (
+            <Suspense fallback={<div className="skeleton plan-skel" />}>
+              <FloorPlan
+                devices={devices}
+                ghostIds={ghostIds}
+                room={SPEAKER_ROOM}
+                tape={tape}
+                freshId={freshId}
+                busy={busy}
+                onTap={(d) =>
+                  app.send(`turn ${d.state === 'on' || d.state === 'unlocked' ? 'off' : 'on'} the ${d.name}`, false)
+                }
+                onWhy={(d) => app.send(`why did the ${d.name} change?`, false)}
+              />
+            </Suspense>
+          )}
           <Chaos onRun={app.chaos} busy={busy} />
         </section>
 
