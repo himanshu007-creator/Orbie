@@ -1,8 +1,5 @@
 import { defineConfig } from '@playwright/test';
 
-const API = 'http://127.0.0.1:3101';
-const WEB = 'http://127.0.0.1:5199';
-
 // A throwaway server (empty ledger, no AI key) serving the production build: one origin for the page, /mcp and /api.
 // SwiftShader gives headless WebGL. Run `npm run build` first; `npm run e2e` does.
 const URL = 'http://127.0.0.1:3101';
