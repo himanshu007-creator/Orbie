@@ -3,24 +3,14 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useRef, type ElementRef } from 'react';
 import { MathUtils } from 'three';
 import { sfx } from '../ui/sfx.ts';
-import { ROOMS, SHOTS } from './layout.ts';
-import { flyTo, noteInput, scene, useScene } from './store.ts';
+import { ROOMS } from './layout.ts';
+import { flyToOverview, flyToRoom } from './shots.ts';
+import { noteInput, scene, useScene } from './store.ts';
 
 const OVERVIEW_AZIMUTH = Math.atan2(11, 14.5);
 /** Distance from the target beyond which the whole house is in view and room pills are useful. */
 const PILL_DISTANCE = 9;
 const ROOM_KEYS = ROOMS.map((r) => r.id);
-
-export const flyToRoom = (id: string, cut = false) => {
-  const room = ROOMS.find((r) => r.id === id);
-  if (!room) return;
-  scene.set({ focusRoom: id });
-  flyTo(SHOTS.room(room.center), cut);
-};
-export const flyToOverview = (cut = false) => {
-  scene.set({ focusRoom: undefined });
-  flyTo(SHOTS.overview(), cut);
-};
 
 // CameraControls does the smoothing; this component only decides where it should look, and lets the user win.
 export function Rig({ calm }: { calm: boolean }) {
@@ -92,7 +82,7 @@ export function Rig({ calm }: { calm: boolean }) {
     parallax.current.x = MathUtils.damp(parallax.current.x, pointer.current.x * 0.6, 3, dt);
     parallax.current.y = MathUtils.damp(parallax.current.y, pointer.current.y * 0.4, 3, dt);
     c.setFocalOffset(base + parallax.current.x * 0.5 + jolt, -parallax.current.y * 0.5 + jolt, 0, false);
-    if (performance.now() - scene.get().lastUserInput > 20_000)
+    if (scene.get().orbit || performance.now() - scene.get().lastUserInput > 20_000)
       void c.rotate(Math.cos(state.clock.elapsedTime * 0.15) * dt * 0.1, 0, false);
   });
 

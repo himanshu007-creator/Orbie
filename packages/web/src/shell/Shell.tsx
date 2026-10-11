@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Toaster } from 'sonner';
 import type { Session } from '../client/session.ts';
 import type { Bus } from '../game/events.ts';
-import { Hud } from '../hud/Hud.tsx';
+import { flyToOverview } from '../scene/shots.ts';
 import { scene } from '../scene/store.ts';
 import { createApp, type AppState } from '../state/app.ts';
 import { useStore } from '../state/store.ts';
@@ -12,9 +12,10 @@ import { Landing } from './Landing.tsx';
 import { parseRoute, useHash } from './route.ts';
 
 const HouseScene = lazy(() => import('../scene/HouseScene.tsx'));
+const Hud = lazy(() => import('../hud/Hud.tsx').then((m) => ({ default: m.Hud })));
 
 // Where the house sits for each page: left of the text on the landing page and in the wizard, centred in the app.
-const FOCAL = { landing: 1.4, app: 0, setup: 1.6 } as const;
+const FOCAL = { landing: 3.2, app: 0, setup: 3.4 } as const;
 
 /**
  * One persistent canvas lives here for every page, so the camera keeps flying as you move from the landing page into
@@ -36,6 +37,10 @@ export function Shell({ session, bus }: { session: Session; bus: Bus }) {
     document.documentElement.dataset.calm = String(calm);
   }, [calm]);
   useEffect(() => scene.set({ focal: FOCAL[route.name] }), [route.name]);
+  // Entering the app from the landing page flies the camera to the overview; Calm and reduced motion cut instead.
+  useEffect(() => {
+    if (route.name === 'app') flyToOverview(app.store.get().calm);
+  }, [route.name, app]);
 
   // A share link is untrusted input, so it is decoded (and validated) only when someone actually opens one.
   useEffect(() => {

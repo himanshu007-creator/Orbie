@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit -p .",
     "build:views": "for v in receipt timeline ghosts confirm; do VIEW=$v vite build -c vite.view.config.ts --outDir \"$PWD/../server/dist/views/$v\" --emptyOutDir || exit 1; done",
     "build": "npm run typecheck && npm run build:views && vite build && VITE_MODE=local vite build --outDir dist-local --base ./ && npm run size",
-    "size": "node scripts/size.mjs dist && node scripts/size.mjs dist-local"
+    "size": "node scripts/size.mjs dist && node scripts/size.mjs dist-local",
+    "og": "tsx scripts/og.ts"
   },
   "dependencies": {
     "@fontsource-variable/space-grotesk": "^5.3.0",

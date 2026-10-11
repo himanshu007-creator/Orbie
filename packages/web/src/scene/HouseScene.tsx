@@ -17,7 +17,8 @@ import { createDirector } from './director.ts';
 import { DEVICE_POS, ROOMS, SHOTS, roomOf } from './layout.ts';
 import { PALETTE as P } from './palette.ts';
 import Room from './Room.tsx';
-import { Rig, flyToRoom } from './Rig.tsx';
+import { Rig } from './Rig.tsx';
+import { flyToRoom } from './shots.ts';
 import Sky from './Sky.tsx';
 import { degrade, flyTo, noteInput, scene, useScene } from './store.ts';
 

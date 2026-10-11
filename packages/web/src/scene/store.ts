@@ -34,6 +34,8 @@ export interface SceneState {
   drawer: boolean;
   /** Where the house should sit horizontally (metres of focal offset), set by the route. */
   focal: number;
+  /** Keep the camera drifting slowly (the landing page), regardless of recent input. */
+  orbit: boolean;
   /** True when the camera is far enough out that room pills help instead of crowd. */
   overview: boolean;
   /** What Tally is saying; it fades after a few seconds. */
@@ -56,6 +58,7 @@ export const scene = createStore<SceneState>({
   domes: {},
   drawer: false,
   focal: 0,
+  orbit: false,
   overview: true,
   marks: {},
   lastUserInput: performance.now(),
