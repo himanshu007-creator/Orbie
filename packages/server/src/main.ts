@@ -1,14 +1,27 @@
-import { McpServer, createMcpHandler } from '@modelcontextprotocol/server';
-import { toNodeHandler } from '@modelcontextprotocol/node';
 import { createMcpExpressApp } from '@modelcontextprotocol/express';
-import * as z from 'zod/v4';
+import { toNodeHandler } from '@modelcontextprotocol/node';
+import { McpServer, createMcpHandler } from '@modelcontextprotocol/server';
+import { createEngine, jsonlStorage, runChaos } from '@receipts/core';
+import { registerAll } from './register.ts';
 
-const handler = createMcpHandler(() => {
-  const s = new McpServer({ name: 'receipts', version: '1.0.0' });
-  s.registerTool('get-time', { description: 'time', inputSchema: z.object({}) }, async () => ({ content: [{ type: 'text', text: new Date().toISOString() }] }));
-  return s;
+const engine = await createEngine(jsonlStorage(process.env.RECEIPTS_FILE ?? 'data/ledger.jsonl'), {
+  secret: process.env.CONFIRM_SECRET || undefined,
 });
+console.log('ledger', await engine.ledger.verify());
+
+// A fresh McpServer per request keeps the transport stateless; all state lives in `engine`.
+const handler = createMcpHandler(() => registerAll(new McpServer({ name: 'receipts', version: '1.0.0' }), engine));
 const app = createMcpExpressApp();
 const node = toNodeHandler(handler);
 app.all('/mcp', (req, res) => void node(req, res, req.body));
-app.listen(3001);
+if (process.env.DEMO)
+  app.post('/admin/chaos/:name', async (req, res) => {
+    try {
+      await runChaos(engine, req.params.name);
+      res.sendStatus(204);
+    } catch (e) {
+      res.status(400).send(String(e instanceof Error ? e.message : e));
+    }
+  });
+const port = Number(process.env.PORT ?? 3001);
+app.listen(port, '127.0.0.1', () => console.log(`receipts MCP on http://127.0.0.1:${port}/mcp`));

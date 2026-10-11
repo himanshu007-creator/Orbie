@@ -36,7 +36,10 @@ export const TOOLS = [
     output: out({ devices: z.array(Device.extend({ state: Power })) }),
     run: async (e, { query }) => {
       const devices = e.find(query);
-      return { speakable: e.say.found(devices.map((d) => d.name)), devices };
+      return {
+        speakable: e.say.found(devices.map((d) => (d.caps ? `${d.name} (can ${d.caps.join(', ')})` : d.name))),
+        devices,
+      };
     },
   }),
   defineTool({
