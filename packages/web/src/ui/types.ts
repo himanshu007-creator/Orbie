@@ -1,4 +1,4 @@
-import type { ToolClient } from '@receipts/core';
+import type { Device, Power, ToolClient } from '@receipts/core';
 
 /** Props shared by the panels used both in SimShow and in the MCP App views. */
 export interface PanelProps<T> {
@@ -7,3 +7,5 @@ export interface PanelProps<T> {
   /** Replace what the panel shows with a newer tool result. */
   set(next: unknown): void;
 }
+
+export type LiveDevice = Device & { state: Power };

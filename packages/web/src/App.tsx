@@ -10,7 +10,6 @@ import { Chaos } from './ui/Chaos.tsx';
 import { ConfirmCard } from './ui/Confirm.tsx';
 import { Credits, Shortcuts } from './ui/Dialogs.tsx';
 import { Dock } from './ui/Dock.tsx';
-import { House } from './ui/House.tsx';
 import { RankBar } from './ui/RankBar.tsx';
 import { ReceiptCard } from './ui/Receipt.tsx';
 import { ChainBadge, TimelineList } from './ui/Timeline.tsx';
@@ -23,6 +22,7 @@ const SharedReceipt = lazy(() => import('./ui/ShareSheet.tsx').then((m) => ({ de
 const StampBook = lazy(() => import('./ui/StampBook.tsx').then((m) => ({ default: m.StampBook })));
 const SwipeReceipt = lazy(() => import('./ui/SwipeReceipt.tsx'));
 const Meter = lazy(() => import('./ui/Meter.tsx'));
+const FloorPlan = lazy(() => import('./ui/FloorPlan.tsx'));
 
 type Dialog = 'credits' | 'keys' | 'bench' | 'stamps';
 
@@ -152,15 +152,20 @@ export function App({ session, bus }: { session: Session; bus: Bus }) {
             )}
             {tools && <p className="tools mono">via MCP: {tools}</p>}
           </div>
-          <House
-            devices={devices}
-            ghostIds={ghostIds}
-            room={SPEAKER_ROOM}
-            onTap={(d) =>
-              app.send(`turn ${d.state === 'on' || d.state === 'unlocked' ? 'off' : 'on'} the ${d.name}`, false)
-            }
-            onWhy={(d) => app.send(`why did the ${d.name} change?`, false)}
-          />
+          <Suspense fallback={<div className="skeleton plan-skel" />}>
+            <FloorPlan
+              devices={devices}
+              ghostIds={ghostIds}
+              room={SPEAKER_ROOM}
+              tape={tape}
+              freshId={freshId}
+              busy={busy}
+              onTap={(d) =>
+                app.send(`turn ${d.state === 'on' || d.state === 'unlocked' ? 'off' : 'on'} the ${d.name}`, false)
+              }
+              onWhy={(d) => app.send(`why did the ${d.name} change?`, false)}
+            />
+          </Suspense>
           <Chaos onRun={app.chaos} busy={busy} />
         </section>
 

@@ -4,7 +4,7 @@ import type { Session } from '../client/session.ts';
 import type { Bus, GameEvent } from '../game/events.ts';
 import { createGame } from '../game/profile.ts';
 import type { Chip } from '../ui/Dock.tsx';
-import type { LiveDevice } from '../ui/House.tsx';
+import type { LiveDevice } from '../ui/types.ts';
 import { settings, sfx } from '../ui/sfx.ts';
 import type { MascotState } from '../ui/Tally.tsx';
 import { speak } from '../ui/voice.ts';

@@ -156,16 +156,6 @@
   animation: sweep 1.4s infinite;
 }
 
-.dev[data-ghost='true']::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  border: 2px solid var(--mint);
-  animation: ping 1.6s infinite;
-  pointer-events: none;
-}
-
 .tally {
   animation: float 3s ease-in-out infinite;
 }
@@ -212,7 +202,6 @@ html[data-calm='true'] .aurora::after,
 html[data-calm='true'] .tally,
 html[data-calm='true'] .tally .eyes,
 html[data-calm='true'] .tally-ring,
-html[data-calm='true'] .dev[data-ghost='true']::after,
 html[data-calm='true'] .skeleton::after {
   animation: none;
 }

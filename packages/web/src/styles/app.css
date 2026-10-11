@@ -148,74 +148,6 @@
   margin: 0;
 }
 
-/* ---- house ---- */
-.house {
-  display: grid;
-  gap: 10px;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-}
-.room {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 10px 12px 12px;
-}
-.room h3 {
-  margin: 0 0 8px;
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--dim);
-  display: flex;
-  justify-content: space-between;
-}
-.speaker {
-  color: var(--violet-soft);
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  text-transform: none;
-  letter-spacing: 0;
-}
-.room-devs {
-  display: grid;
-  gap: 6px;
-}
-.dev {
-  position: relative;
-  display: grid;
-  grid-template-columns: 20px 1fr auto;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 6px 10px;
-  text-align: left;
-  background: var(--raised);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  cursor: pointer;
-  transition: transform 0.12s var(--ease);
-}
-.dev:active {
-  transform: scale(0.97);
-}
-.dev[data-on='true'] {
-  border-color: var(--amber);
-  color: var(--amber);
-}
-.dev[data-on='true'] .dev-name {
-  color: var(--text);
-}
-.dev-state {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-}
-.dev-shield {
-  position: absolute;
-  top: 4px;
-  right: 6px;
-  color: var(--violet-soft);
-}
 .chaos {
   display: flex;
   flex-wrap: wrap;
@@ -753,4 +685,149 @@ kbd {
   border-radius: 6px;
   padding: 4px 10px;
   transform: rotate(-6deg);
+}
+
+/* ---- floor plan (d3) ---- */
+.plan-skel {
+  aspect-ratio: 840 / 560;
+}
+.floorplan {
+  width: 100%;
+  height: auto;
+  background: radial-gradient(120% 90% at 50% 0%, #1b1430, var(--bg));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.fp-room-bg {
+  fill: var(--panel);
+  stroke: var(--line);
+  stroke-width: 2;
+}
+.fp-room[data-active='true'] .fp-room-bg {
+  stroke: var(--violet);
+}
+.fp-room-label {
+  fill: var(--dim);
+  font: 600 13px var(--font-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.fp-dev {
+  cursor: pointer;
+  outline: none;
+}
+.fp-glow {
+  opacity: 0;
+  transition: opacity 0.5s var(--ease);
+  pointer-events: none;
+}
+.fp-dev[data-on='true'] .fp-glow {
+  opacity: 0.9;
+}
+.fp-node {
+  fill: var(--raised);
+  stroke: var(--line);
+  stroke-width: 2;
+  transition:
+    stroke 0.3s,
+    fill 0.3s;
+}
+.fp-dev:hover .fp-node,
+.fp-dev:focus-visible .fp-node {
+  stroke: var(--violet-soft);
+}
+.fp-dev:focus-visible .fp-node {
+  stroke-width: 4;
+}
+.fp-dev[data-on='true'] .fp-node {
+  stroke: var(--amber);
+}
+.fp-icon {
+  stroke: var(--dim);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.fp-dev[data-on='true'] .fp-icon {
+  stroke: var(--amber);
+}
+.fp-name {
+  fill: var(--text);
+  font: 500 12px var(--font-ui);
+  text-anchor: middle;
+}
+.fp-state {
+  fill: var(--dim);
+  font: 11px var(--font-mono);
+  text-anchor: middle;
+}
+.fp-prot {
+  fill: var(--violet);
+  stroke: var(--bg);
+  stroke-width: 1.5;
+}
+.fp-ghost-ring {
+  fill: none;
+  stroke: var(--mint);
+  stroke-width: 2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.fp-dev[data-ghost='true'] .fp-ghost-ring {
+  opacity: 0.6;
+  animation: ping 1.6s infinite;
+}
+.fp-ripple {
+  fill: none;
+  stroke-width: 3;
+}
+.fp-ripple.on {
+  stroke: var(--amber);
+}
+.fp-ripple.off {
+  stroke: var(--dim);
+}
+.fp-ripple.ghost {
+  stroke: var(--mint);
+}
+.fp-arc {
+  fill: none;
+  stroke: var(--violet-soft);
+  stroke-width: 3;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px var(--violet));
+}
+.fp-arc.fenced {
+  stroke: var(--amber);
+}
+.fp-shield {
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 5;
+}
+.fp-speaker-body {
+  fill: var(--btn);
+}
+.fp-speaker .fp-icon {
+  stroke: #fff;
+}
+.fp-wave {
+  fill: none;
+  stroke: var(--violet);
+  stroke-width: 2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.fp-speaker[data-active='true'] .fp-wave {
+  animation: ping 1.2s infinite;
+}
+.fp-speaker[data-active='true'] .w2 {
+  animation-delay: 0.6s;
+}
+html[data-calm='true'] .fp-ghost-ring,
+html[data-calm='true'] .fp-wave {
+  animation: none;
 }
