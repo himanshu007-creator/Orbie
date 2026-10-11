@@ -1,0 +1,175 @@
+import { CircleHelp, Info, Moon, Volume2, VolumeX } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import type { Session } from './client/session.ts';
+import { createApp, SPEAKER_ROOM } from './state/app.ts';
+import { useStore } from './state/store.ts';
+import { Chaos } from './ui/Chaos.tsx';
+import { ConfirmCard } from './ui/Confirm.tsx';
+import { Credits, Shortcuts } from './ui/Dialogs.tsx';
+import { Dock } from './ui/Dock.tsx';
+import { House } from './ui/House.tsx';
+import { ReceiptCard } from './ui/Receipt.tsx';
+import { ChainBadge, TimelineList } from './ui/Timeline.tsx';
+import { Tally } from './ui/Tally.tsx';
+import { fromHash, type Redacted } from './ui/share.ts';
+
+const ShareSheet = lazy(() => import('./ui/ShareSheet.tsx').then((m) => ({ default: m.ShareSheet })));
+const SharedReceipt = lazy(() => import('./ui/ShareSheet.tsx').then((m) => ({ default: m.SharedReceipt })));
+
+export function App({ session }: { session: Session }) {
+  const app = useMemo(() => createApp(session), [session]);
+  const { store } = app;
+  const s = <T,>(pick: (x: ReturnType<typeof store.get>) => T) => useStore(store, pick);
+  const devices = s((x) => x.devices);
+  const ghostIds = s((x) => x.ghostIds);
+  const tape = s((x) => x.tape);
+  const chain = s((x) => x.chain);
+  const freshId = s((x) => x.freshId);
+  const reply = s((x) => x.reply);
+  const said = s((x) => x.said);
+  const mascot = s((x) => x.mascot);
+  const busy = s((x) => x.busy);
+  const chips = s((x) => x.chips);
+  const muted = s((x) => x.muted);
+  const calm = s((x) => x.calm);
+  const naive = s((x) => x.naive);
+  const sharing = s((x) => x.sharing);
+  const [splash, setSplash] = useState(true);
+  const [dialog, setDialog] = useState<'credits' | 'keys'>();
+  const [listening, setListening] = useState(false);
+  const [shared, setShared] = useState<Redacted>();
+
+  useEffect(() => {
+    void app.refresh();
+    void fromHash(location.hash).then(setShared);
+    const t = setTimeout(() => setSplash(false), 1200);
+    return () => clearTimeout(t);
+  }, [app]);
+
+  useEffect(() => {
+    document.documentElement.dataset.calm = String(calm);
+  }, [calm]);
+
+  // Pausing the aurora while the tab is hidden saves battery; the CSS honours data-paused.
+  const [hidden, setHidden] = useState(document.hidden);
+  useEffect(() => {
+    const on = () => setHidden(document.hidden);
+    document.addEventListener('visibilitychange', on);
+    return () => document.removeEventListener('visibilitychange', on);
+  }, []);
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+      if (e.key === '?') setDialog('keys');
+      if (e.key.toLowerCase() === 'u') void app.send('undo that', false);
+      if (e.key.toLowerCase() === 's') void app.send('share that', false);
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [app]);
+
+  const latest = tape.at(-1);
+  const awaiting = reply?.awaiting;
+  const tools = reply?.calls.map((c) => c.name).join(' → ');
+
+  return (
+    <div className="aurora app" data-paused={hidden || calm}>
+      {splash && (
+        <div className="splash" aria-hidden>
+          Specs by <b>Kiro</b>. Spirit by Tally.
+        </div>
+      )}
+      <header className="top">
+        <button type="button" className="tally-btn" onClick={() => setDialog('credits')} aria-label="About Tally">
+          <Tally state={listening ? 'listening' : mascot} size={56} />
+          <Info size={14} aria-hidden />
+        </button>
+        <h1>
+          Receipts <small>SimShow</small>
+        </h1>
+        <span className="badge" title="Receipts is tested with a simulated assistant. It is not Alexa+.">
+          Simulated assistant
+        </span>
+        <span className="badge dim">{session.local ? 'Browser-only toy' : 'MCP · Streamable HTTP'}</span>
+        <span className="spacer" />
+        {session.naive && (
+          <button type="button" className="btn quiet" aria-pressed={!naive} onClick={app.toggleNaive}>
+            Receipts: {naive ? 'OFF' : 'ON'}
+          </button>
+        )}
+        <button
+          type="button"
+          className="btn quiet"
+          aria-pressed={!muted}
+          onClick={app.toggleMuted}
+          aria-label={muted ? 'Unmute sounds' : 'Mute sounds'}
+        >
+          {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+        </button>
+        <button type="button" className="btn quiet" aria-pressed={calm} onClick={app.toggleCalm}>
+          <Moon size={16} aria-hidden /> Calm
+        </button>
+        <button type="button" className="btn quiet" onClick={() => setDialog('keys')} aria-label="Shortcuts">
+          <CircleHelp size={18} />
+        </button>
+      </header>
+
+      <main className="stage">
+        <section className="left" aria-label="Home">
+          <div className="speech" aria-live="polite">
+            {said && <p className="you">“{said}”</p>}
+            {busy && !reply ? (
+              <div className="skeleton line" />
+            ) : (
+              <p className="tally-says">
+                {reply?.text ?? 'Hi, I am Tally. I keep a receipt for everything your assistant does.'}
+              </p>
+            )}
+            {tools && <p className="tools mono">via MCP: {tools}</p>}
+          </div>
+          <House
+            devices={devices}
+            ghostIds={ghostIds}
+            room={SPEAKER_ROOM}
+            onTap={(d) =>
+              app.send(`turn ${d.state === 'on' || d.state === 'unlocked' ? 'off' : 'on'} the ${d.name}`, false)
+            }
+            onWhy={(d) => app.send(`why did the ${d.name} change?`, false)}
+          />
+          <Chaos onRun={app.chaos} busy={busy} />
+        </section>
+
+        <section className="right" aria-label="Receipts">
+          <div className="slot" aria-live="polite">
+            {busy && !latest ? (
+              <div className="skeleton paper-skel" />
+            ) : latest ? (
+              <ReceiptCard key={latest.id} r={latest} fresh={latest.id === freshId} />
+            ) : (
+              <p className="empty">Your first receipt prints here.</p>
+            )}
+          </div>
+          {chain && <ChainBadge chain={chain} />}
+          <h2 className="tape-title">Receipt tape</h2>
+          <TimelineList receipts={tape.slice(0, -1).reverse()} />
+        </section>
+      </main>
+
+      {awaiting?.needs_confirmation && <ConfirmCard plan={awaiting} onConfirm={app.confirm} onCancel={app.cancel} />}
+      <Dock chips={chips} busy={busy} onSend={app.send} onListening={setListening} />
+      <footer className="foot">
+        <a href="https://kiro.dev" target="_blank" rel="noreferrer">
+          Built with Kiro · spec-driven
+        </a>
+      </footer>
+
+      {dialog === 'credits' && <Credits onClose={() => setDialog(undefined)} />}
+      {dialog === 'keys' && <Shortcuts onClose={() => setDialog(undefined)} />}
+      <Suspense>
+        {sharing && <ShareSheet receipt={sharing} onClose={app.closeShare} />}
+        {shared && <SharedReceipt red={shared} onClose={() => setShared(undefined)} />}
+      </Suspense>
+    </div>
+  );
+}
