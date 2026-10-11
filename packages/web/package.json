@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit -p .",
-    "build:views": "for v in receipt timeline ghosts confirm; do VIEW=$v vite build -c vite.view.config.ts --outDir ../server/dist/views/$v --emptyOutDir || exit 1; done",
+    "build:views": "for v in receipt timeline ghosts confirm; do VIEW=$v vite build -c vite.view.config.ts --outDir \"$PWD/../server/dist/views/$v\" --emptyOutDir || exit 1; done",
     "build": "npm run typecheck && npm run build:views && vite build && VITE_MODE=local vite build --outDir dist-local --base ./",
     "size": "node scripts/size.mjs"
   },

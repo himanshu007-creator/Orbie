@@ -7,6 +7,7 @@
   --text: var(--ink);
   --dim: var(--ink-dim);
   --violet: #6d3fe0;
+  --violet-soft: #6d3fe0;
   --mint: var(--ok);
   --amber: var(--warn);
   --rose: var(--stamp);
@@ -16,6 +17,7 @@
 }
 body {
   padding: 12px;
+  overflow-x: hidden;
 }
 .view-note {
   color: var(--dim);

@@ -1,3 +1,4 @@
+import cors from 'cors';
 import { createMcpExpressApp } from '@modelcontextprotocol/express';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { McpServer, createMcpHandler } from '@modelcontextprotocol/server';
@@ -12,6 +13,8 @@ console.log('ledger', await engine.ledger.verify());
 // A fresh McpServer per request keeps the transport stateless; all state lives in `engine`.
 const handler = createMcpHandler(() => registerAll(new McpServer({ name: 'receipts', version: '1.0.0' }), engine));
 const app = createMcpExpressApp();
+// Browser hosts (SimShow, basic-host) call from another local port; only loopback origins get CORS headers.
+app.use(cors({ origin: /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, exposedHeaders: ['mcp-session-id'] }));
 const node = toNodeHandler(handler);
 app.all('/mcp', (req, res) => void node(req, res, req.body));
 if (process.env.DEMO)

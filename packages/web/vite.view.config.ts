@@ -7,5 +7,5 @@ export default defineConfig({
   root: 'src/views',
   plugins: [react(), viteSingleFile()],
   define: { __VIEW__: JSON.stringify(process.env.VIEW) },
-  build: { target: 'es2023' },
+  build: { target: 'es2023', rolldownOptions: { input: 'view.html' } },
 });

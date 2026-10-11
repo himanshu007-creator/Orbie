@@ -13,7 +13,11 @@
     "@modelcontextprotocol/node": "^2.1.1",
     "@modelcontextprotocol/server": "^2.3.1",
     "@receipts/core": "*",
+    "cors": "^2.8.6",
     "express": "^5.3.0",
     "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19"
   }
 }

@@ -15,11 +15,16 @@ export const memoryStorage = (): Storage => {
   };
 };
 
-// Dynamic import keeps node:fs out of browser bundles, which only ever use memoryStorage.
-export const jsonlStorage = (path: string): Storage => ({
+// Imported through variables so bundlers never try to resolve node:fs for the browser, which only uses memoryStorage.
+const FS = 'node:fs/promises';
+const PATH = 'node:path';
+const fsp = () => import(FS) as Promise<typeof import('node:fs/promises')>;
+const pathMod = () => import(PATH) as Promise<typeof import('node:path')>;
+
+export const jsonlStorage = (file: string): Storage => ({
   async load() {
-    const { readFile } = await import('node:fs/promises');
-    const text = await readFile(path, 'utf8').catch((e: NodeJS.ErrnoException) =>
+    const { readFile } = await fsp();
+    const text = await readFile(file, 'utf8').catch((e: NodeJS.ErrnoException) =>
       e.code === 'ENOENT' ? '' : Promise.reject(e),
     );
     return text
@@ -28,9 +33,8 @@ export const jsonlStorage = (path: string): Storage => ({
       .map((line) => JSON.parse(line) as Receipt);
   },
   async append(r) {
-    const { appendFile, mkdir } = await import('node:fs/promises');
-    const { dirname } = await import('node:path');
-    await mkdir(dirname(path), { recursive: true });
-    await appendFile(path, JSON.stringify(r) + '\n');
+    const { appendFile, mkdir } = await fsp();
+    await mkdir((await pathMod()).dirname(file), { recursive: true });
+    await appendFile(file, JSON.stringify(r) + '\n');
   },
 });
