@@ -24,7 +24,7 @@ async function saveHome(file: string, config: HomeDraft) {
 /** GET/PUT /api/home. A PUT validates, persists and hot-swaps the home; the ledger is kept. */
 export function homeRouter(
   engine: Engine,
-  opts: { file: string; initial: HomeDraft; build(config: HomeDraft): HomeLike },
+  opts: { file: string; initial: HomeDraft; build(config: HomeDraft): HomeLike | Promise<HomeLike> },
 ) {
   let current = opts.initial;
   const r = Router();
@@ -34,7 +34,7 @@ export function homeRouter(
     if (!parsed.success) return void res.status(400).json({ error: z.prettifyError(parsed.error) });
     await saveHome(opts.file, parsed.data);
     current = parsed.data;
-    engine.setHome(opts.build(parsed.data));
+    engine.setHome(await opts.build(parsed.data));
     res.sendStatus(204);
   });
   return r;

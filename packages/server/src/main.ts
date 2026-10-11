@@ -4,9 +4,10 @@ import express from 'express';
 import { createMcpExpressApp } from '@modelcontextprotocol/express';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { McpServer, createMcpHandler } from '@modelcontextprotocol/server';
-import { createEngine, homeFromConfig, jsonlStorage, runChaos } from '@receipts/core';
+import { createEngine, jsonlStorage, runChaos } from '@receipts/core';
 import { configFromEnv } from './ai/provider.ts';
 import { aiRouter } from './ai/routes.ts';
+import { createHa } from './ha.ts';
 import { homeRouter, loadHome } from './homeStore.ts';
 import { registerAll } from './register.ts';
 
@@ -21,14 +22,15 @@ for (const f of ['.env', '../../.env']) {
 
 const homeFile = process.env.HOME_FILE ?? 'data/home.json';
 const home = await loadHome(homeFile);
+const ha = createHa(process.env);
 const engine = await createEngine(jsonlStorage(process.env.RECEIPTS_FILE ?? 'data/ledger.jsonl'), {
   secret: process.env.CONFIRM_SECRET || undefined,
-  home: homeFromConfig(home),
+  home: await ha.build(home),
 });
 console.log('ledger', await engine.ledger.verify());
 
 // A fresh McpServer per request keeps the transport stateless; all state lives in `engine`.
-const handler = createMcpHandler(() => registerAll(new McpServer({ name: 'receipts', version: '1.0.0' }), engine));
+const handler = createMcpHandler(() => registerAll(new McpServer({ name: 'orbie', version: '1.0.0' }), engine));
 // Bound to loopback by default. Inside a container set HOST=0.0.0.0 and ALLOWED_HOSTS to the names people will use;
 // Host and Origin are then checked against that list instead of being open.
 const host = process.env.HOST ?? '127.0.0.1';
@@ -40,7 +42,8 @@ const app = createMcpExpressApp({ host, allowedHosts, allowedOrigins: allowedHos
 app.use(cors({ origin: /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, exposedHeaders: ['mcp-session-id'] }));
 const node = toNodeHandler(handler);
 app.all('/mcp', (req, res) => void node(req, res, req.body));
-app.use(homeRouter(engine, { file: homeFile, initial: home, build: homeFromConfig }));
+app.use(homeRouter(engine, { file: homeFile, initial: home, build: ha.build }));
+app.use(ha.router());
 app.use(aiRouter(configFromEnv(), engine, { demo: !!process.env.DEMO }));
 if (process.env.DEMO)
   app.post('/admin/chaos/:name', async (req, res) => {

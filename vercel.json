@@ -1,0 +1,5 @@
+{
+  "buildCommand": "npm run build:local",
+  "outputDirectory": "packages/web/dist-local",
+  "installCommand": "npm ci"
+}
