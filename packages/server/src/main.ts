@@ -3,7 +3,18 @@ import { createMcpExpressApp } from '@modelcontextprotocol/express';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { McpServer, createMcpHandler } from '@modelcontextprotocol/server';
 import { createEngine, jsonlStorage, runChaos } from '@receipts/core';
+import { configFromEnv } from './ai/groq.ts';
+import { aiRouter } from './ai/routes.ts';
 import { registerAll } from './register.ts';
+
+// Keys live in a git-ignored .env next to the server or at the repo root, never in the browser bundle.
+for (const f of ['.env', '../../.env']) {
+  try {
+    process.loadEnvFile(f);
+  } catch {
+    /* no file is fine */
+  }
+}
 
 const engine = await createEngine(jsonlStorage(process.env.RECEIPTS_FILE ?? 'data/ledger.jsonl'), {
   secret: process.env.CONFIRM_SECRET || undefined,
@@ -17,6 +28,7 @@ const app = createMcpExpressApp();
 app.use(cors({ origin: /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, exposedHeaders: ['mcp-session-id'] }));
 const node = toNodeHandler(handler);
 app.all('/mcp', (req, res) => void node(req, res, req.body));
+app.use(aiRouter(configFromEnv(), engine, { demo: !!process.env.DEMO }));
 if (process.env.DEMO)
   app.post('/admin/chaos/:name', async (req, res) => {
     try {

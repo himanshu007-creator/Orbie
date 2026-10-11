@@ -12,12 +12,23 @@ export const rng = (seed: number) => () => {
 
 const flip = (home: Home, id: string) => (home.state.get(id) === 'on' ? 'off' : 'on');
 
-export function hourlyPhantom(home: Home, clock: Clock, id: string, random = rng(7)) {
-  for (let i = 0; i < 8; i++) {
-    if (i) clock.advance((60 + (random() * 4 - 2)) * 60_000);
+export interface PhantomPlot {
+  id: string;
+  periodMin: number;
+  count: number;
+  jitterMin: number;
+}
+
+/** A device that toggles itself on a rhythm, with an unknown source. Everything haunted is a preset of this. */
+export function phantom(home: Home, clock: Clock, { id, periodMin, count, jitterMin }: PhantomPlot, random = rng(7)) {
+  for (let i = 0; i < count; i++) {
+    if (i) clock.advance((periodMin + (random() * 2 - 1) * jitterMin) * 60_000);
     home.set(id, flip(home, id), { actor: 'unknown' });
   }
 }
+
+export const hourlyPhantom = (home: Home, clock: Clock, id: string, random?: () => number) =>
+  phantom(home, clock, { id, periodMin: 60, count: 8, jitterMin: 2 }, random);
 
 export const automation = (home: Home, id: string, ref: string) =>
   home.set(id, flip(home, id), { actor: 'automation', ref });
