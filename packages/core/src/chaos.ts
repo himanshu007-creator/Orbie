@@ -1,0 +1,47 @@
+import type { Clock } from './clock.ts';
+import type { Engine } from './engine.ts';
+import type { Home } from './home.ts';
+
+// Seeded so the bench and the demo replay identical timelines.
+export const rng = (seed: number) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+const flip = (home: Home, id: string) => (home.state.get(id) === 'on' ? 'off' : 'on');
+
+export function hourlyPhantom(home: Home, clock: Clock, id: string, random = rng(7)) {
+  for (let i = 0; i < 8; i++) {
+    if (i) clock.advance((60 + (random() * 4 - 2)) * 60_000);
+    home.set(id, flip(home, id), { actor: 'unknown' });
+  }
+}
+
+export const automation = (home: Home, id: string, ref: string) =>
+  home.set(id, flip(home, id), { actor: 'automation', ref });
+
+export const manual = (home: Home, id: string) => home.set(id, flip(home, id), { actor: 'manual' });
+
+// Three identical commands in a row: the policy should collapse them into one receipt.
+export async function duplicateCommand(engine: Engine) {
+  for (let i = 0; i < 3; i++) {
+    const plan = await engine.plan({ action: 'off', target_text: 'bedroom lights' }, { room: 'bedroom' });
+    await engine.act(plan.plan_id, plan.confirm_token);
+  }
+}
+
+export const CHAOS = {
+  hourly_phantom: (e: Engine) => hourlyPhantom(e.home, e.clock, 'light.hall_lamp'),
+  automation: (e: Engine) => automation(e.home, 'light.lr_lamp', 'routine: evening scene'),
+  manual: (e: Engine) => manual(e.home, 'light.br_bedside'),
+  duplicate: duplicateCommand,
+  reset: (e: Engine) => e.reset(),
+};
+export type ChaosName = keyof typeof CHAOS;
+export const runChaos = async (engine: Engine, name: string) => {
+  if (!(name in CHAOS)) throw new Error(`Unknown chaos "${name}"; use one of ${Object.keys(CHAOS).join(', ')}`);
+  await CHAOS[name as ChaosName](engine);
+  await engine.ledger.idle();
+};
