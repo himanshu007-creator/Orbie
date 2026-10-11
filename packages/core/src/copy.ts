@@ -34,7 +34,10 @@ export const copy = (tone: Tone) => {
     whyAttributed: (facts: string[]) => `Here is what the record shows: ${facts.join(' ')}`,
     whyPartial: (facts: string[]) => `The record is incomplete, so treat this as partial: ${facts.join(' ')}`,
     whyUnknown: () => "I can't tell who did that, and I won't guess.",
-    whyNoActivity: (name: string) => `Nothing was recorded for ${name} around then.`,
+    whyNoActivity: (name: string, earlier?: string) =>
+      `Nothing was recorded for ${name} around then, so I can't say why, and I won't guess.${earlier ? ` The last thing on record for it: ${earlier}` : ' There are no earlier receipts for it either.'}`,
+    whyPremise: (name: string, claimed: string, actual: string) =>
+      `I have no record of ${name} turning ${claimed}; the record shows it was turned ${actual}.`,
     undone: (names: string[]) => `${r ? 'Undone and receipted.' : 'Undone.'} Restored ${list(names)}.`,
     undoConflict: (names: string[]) =>
       `I left everything as is: ${list(names)} changed since, so undoing would overwrite newer changes.`,

@@ -207,14 +207,14 @@ export class Engine {
     return { target, receipt, conflicts };
   }
 
-  async why(deviceText?: string, around?: string, windowMin?: number) {
+  async why(deviceText?: string, around?: string, windowMin?: number, claim?: Power) {
     await this.ledger.idle();
     const last = this.ledger.items.at(-1);
     const id = deviceText ? resolve(this.home.devices, deviceText).targets[0]?.id : last?.changes[0]?.id;
     if (!id)
       throw new Error(deviceText ? `No device matches "${deviceText}"; call home_find` : 'Nothing is recorded yet');
     const at = around ? Date.parse(around) : deviceText || !last ? this.now() : Date.parse(last.ts);
-    return { id, ...why(this.ledger.items, id, at, this.fact, windowMin && windowMin * 60_000) };
+    return { id, ...why(this.ledger.items, id, at, this.fact, windowMin && windowMin * 60_000, claim) };
   }
 
   async timeline(windowMin: number, deviceId?: string) {

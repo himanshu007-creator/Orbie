@@ -1,6 +1,9 @@
 import type { Kind, Power, Style } from '../schemas.ts';
 import type { HaState } from './mock.ts';
 
+/** Typed by hand before a real home can be controlled; the server checks the same phrase. */
+export const LIVE_PHRASE = 'I understand this controls my real devices';
+
 export class HaError extends Error {
   constructor(
     readonly code: 'unauthorized' | 'unreachable' | 'bad_request',

@@ -114,6 +114,9 @@ export const TOOLS = [
       device: z.string().optional().describe('Device name or description, e.g. "hallway lamp"'),
       around: z.iso.datetime().optional().describe('When the change happened; defaults to now'),
       window_minutes: z.number().int().positive().optional(),
+      claimed_change: Power.optional().describe(
+        'What the user says happened, e.g. "on" for "why did it turn on". The answer says so when the record shows something else.',
+      ),
     }),
     output: out({
       device_id: z.string(),
@@ -122,15 +125,18 @@ export const TOOLS = [
       cycle: Cycle.optional(),
     }),
     run: async (e, a) => {
-      const w = await e.why(a.device, a.around, a.window_minutes);
-      const base =
+      const w = await e.why(a.device, a.around, a.window_minutes, a.claimed_change);
+      const answer =
         w.answerability === 'attributed'
           ? e.say.whyAttributed(w.facts.slice(-3))
           : w.answerability === 'partial'
             ? e.say.whyPartial(w.facts.slice(-3))
             : w.answerability === 'unknown'
               ? e.say.whyUnknown()
-              : e.say.whyNoActivity(e.nameOf(w.id));
+              : e.say.whyNoActivity(e.nameOf(w.id), w.earlier);
+      const base = w.contradicted
+        ? `${e.say.whyPremise(e.nameOf(w.id), a.claimed_change!, w.contradicted)} ${answer}`
+        : answer;
       const cycle = w.cycle ? ` It keeps changing about every ${w.cycle.periodMin} minutes.` : '';
       return {
         speakable: base + cycle,

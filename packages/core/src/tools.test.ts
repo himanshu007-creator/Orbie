@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { rng } from './chaos.ts';
 import { Clock } from './clock.ts';
+import { createBrain } from './brain.ts';
 import { createEngine } from './engine.ts';
 import { TOOLS, localClient } from './tools.ts';
 
@@ -59,5 +60,26 @@ describe('why is grounded in the ledger', () => {
     expect(w.facts).toHaveLength(engine.ledger.items.length);
     w.facts.forEach((f, i) => expect(f).toContain(times[i]!));
     expect(w.facts.join(' ')).not.toMatch(/you asked/i);
+  });
+});
+
+describe('why with a false premise', () => {
+  it('says so when asked why a device turned on but the record shows it turning off', async () => {
+    const { client, engine } = await mk();
+    const brain = createBrain(client);
+    await brain.say('lights off', 'bedroom');
+    const reply = await brain.say('why did the bedroom ceiling light turn on?', 'bedroom');
+    expect(reply.text).toMatch(/no record of Bedroom ceiling light turning on/i);
+    expect(reply.text).toMatch(/turned off/);
+    expect((await brain.say('why did the bedroom ceiling light turn off?', 'bedroom')).text).toMatch(
+      /Here is what the record shows/,
+    );
+    expect(engine.ledger.items).toHaveLength(1);
+  });
+
+  it('with nothing recent, points at the last record or says there is none', async () => {
+    const { client } = await mk();
+    const brain = createBrain(client);
+    expect((await brain.say('why did the hallway lamp turn on?', 'bedroom')).text).toMatch(/no earlier receipts/);
   });
 });

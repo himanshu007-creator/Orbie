@@ -22,6 +22,11 @@ export interface Brain {
   hold(plan: ToolOut<'home_plan'>): void;
 }
 
+// "Why did it turn ON?" assumes something happened. Pass that assumption on so the answer can say when it did not.
+const ON_WORDS = /\b(turn(?:ed|s)?|switch(?:ed|es)?|came|come|comes|went|goes|powered|lit)\s+(?:itself\s+)?on\b/i;
+const OFF_WORDS = /\b(turn(?:ed|s)?|switch(?:ed|es)?|came|come|comes|went|goes|powered|shut)\s+(?:itself\s+)?off\b/i;
+const claimOf = (text: string) => (ON_WORDS.test(text) ? 'on' : OFF_WORDS.test(text) ? 'off' : undefined);
+
 const HELP = 'Try "lights off", "why did the hallway lamp turn on?", "undo that" or "show ghosts".';
 const YES = /^(yes|yep|yeah|confirm|do it|go ahead|ok|okay)\b/i;
 const NO = /^(no|nope|cancel|stop|never mind)\b/i;
@@ -95,7 +100,8 @@ export function createBrain(client: ToolClient): Brain {
         if (/\b(timeline|tape|history|what happened)\b/i.test(utterance))
           return (await run(calls, 'receipts_timeline', {})).speakable;
         if (/\b(why|who)\b/i.test(utterance)) {
-          const w = await run(calls, 'receipts_why', { device: utterance }).catch((e: Error) => {
+          const claimed_change = claimOf(utterance);
+          const w = await run(calls, 'receipts_why', { device: utterance, claimed_change }).catch((e: Error) => {
             // Only "no device named" falls back to "the latest change"; other errors are real.
             if (!e.message.startsWith('No device matches')) throw e;
             return run(calls, 'receipts_why', {});
